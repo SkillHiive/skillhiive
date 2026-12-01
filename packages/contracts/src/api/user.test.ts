@@ -8,8 +8,6 @@ import {
   UpdateProfileRequestSchema,
   UserPresenceSchema,
   FollowSchema,
-  type User,
-  type PublicProfile,
 } from "./user";
 
 describe("User Contracts", () => {

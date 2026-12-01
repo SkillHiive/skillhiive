@@ -1,5 +1,5 @@
 // LiveKit client
-import { Room, RoomEvent, Participant, Track, RemoteTrack, TrackPublication, createLocalTracks } from "livekit-client";
+import { Room, RoomEvent, Participant, RemoteTrack, TrackPublication, createLocalTracks } from "livekit-client";
 
 export interface LiveKitConfig {
   url: string;

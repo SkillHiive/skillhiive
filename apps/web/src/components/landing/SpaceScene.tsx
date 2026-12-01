@@ -376,12 +376,20 @@ export function SpaceScene() {
         const oh = el.offsetHeight;
         const sq = tileRect(boxes.big, i);
         const m = t.merge;
-        const cx = lerp((n.x / 100) * w, sq.x + sq.size / 2, m);
+        // Each card sits at its own share of the width, but it is placed by its centre, so on a
+        // phone the ones near either edge hung half off the screen with their text cut. The resting
+        // place is kept inside the screen; where it flies to is not, or it could never reach the mark.
+        const margin = 10;
+        const half = ow / 2;
+        const lo = Math.min(half + margin, w / 2);
+        const hi = Math.max(w - half - margin, w / 2);
+        const home = Math.min(Math.max((n.x / 100) * w, lo), hi);
+        const cx = lerp(home, sq.x + sq.size / 2, m);
         // The feed lives below the headline's clear band, drifting up into place from below.
         const band = w < 900 ? 190 : 212;
         const frac = Math.max(0, (n.y - 18) / 74);
-        const home = band + frac * Math.max(0, h - band - 50) + (1 - Math.min(1, p * 4)) * 20 * ((i % 3) + 1);
-        const cy = lerp(home, sq.y + sq.size / 2, m);
+        const homeY = band + frac * Math.max(0, h - band - 50) + (1 - Math.min(1, p * 4)) * 20 * ((i % 3) + 1);
+        const cy = lerp(homeY, sq.y + sq.size / 2, m);
         const sx = lerp(1, sq.size / ow, m);
         const sy = lerp(1, sq.size / oh, m);
         el.style.transform = `translate(${cx - ow / 2}px, ${cy - oh / 2}px) rotate(${n.r * (1 - m)}deg) scale(${sx}, ${sy})`;

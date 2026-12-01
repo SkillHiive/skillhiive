@@ -1,16 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   RoomSchema,
-  PhaseSchema,
   ParticipantSchema,
   RoomSettingsSchema,
   RoomCapacitySchema,
   PhaseStateSchema,
   JoinRoomRequestSchema,
   JoinRoomResponseSchema,
-  type Room,
   type Phase,
-  type Participant,
 } from "./room";
 
 describe("Room Contracts", () => {

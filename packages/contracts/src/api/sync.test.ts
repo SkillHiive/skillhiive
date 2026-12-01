@@ -5,8 +5,6 @@ import {
   CuePullResponseSchema,
   SyncStatusSchema,
   SyncConfigSchema,
-  type CuePushBody,
-  type CuePushResponse,
 } from "./sync";
 
 describe("Sync Contracts", () => {

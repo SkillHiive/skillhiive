@@ -1,6 +1,15 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { RoomCallContext, type RoomCallRequest } from "@/hooks/roomCall";
-import { RoomCall } from "./RoomCall";
+
+/**
+ * The room, and the LiveKit client with it, arrives when someone opens one.
+ *
+ * This provider sits above every page so a room survives moving around the app, but it holds
+ * nothing until `active` is set. Importing the call directly put the whole LiveKit client in the
+ * first chunk every visitor downloads, including people reading the landing page who will never
+ * open a room.
+ */
+const RoomCall = lazy(() => import("./RoomCall").then((m) => ({ default: m.RoomCall })));
 
 /**
  * Keeps the room connected while you move around the app. The room page shows it full size;
@@ -15,7 +24,11 @@ export function RoomCallProvider({ children }: { children: ReactNode }) {
     <RoomCallContext.Provider value={value}>
       {children}
       {/* A new room remounts the call, which leaves the old one (and saves its time) first. */}
-      {active && <RoomCall key={active.roomName} request={active} onEnded={end} />}
+      {active && (
+        <Suspense fallback={null}>
+          <RoomCall key={active.roomName} request={active} onEnded={end} />
+        </Suspense>
+      )}
     </RoomCallContext.Provider>
   );
 }

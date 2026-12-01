@@ -57,18 +57,20 @@
     "build": "tsc -b",
     "dev": "tsc -b --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext ts",
-    "test": "vitest run",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests",
     "test:contracts": "vitest run src/**/*.test.ts",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
+    "js-yaml": "^4.1.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.12.4",
     "typescript": "^5.9.3",
-    "vitest": "^2.1.8",
-    "@types/node": "^24.12.4"
+    "vitest": "^2.1.8"
   },
   "files": [
     "dist"

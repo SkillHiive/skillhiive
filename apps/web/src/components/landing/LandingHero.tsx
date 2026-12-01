@@ -1,19 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import shVid from "@/assets/sh.mp4";
-import heroPoster from "@/assets/hero-poster.webp";
+import { HeroVideo } from "./HeroVideo";
 import { useLandingProof } from "@/hooks/useLandingProof";
 import { BUILT_COMMITS, sinceLabel, statusLabel } from "@/lib/landing";
 import { GITHUB_ORG_URL, STATUS_URL, scrollToSection } from "./links";
 import logoFull from "@/assets/landing/logo-full.webp";
-
-/** The 10 MB background video plays only when nobody has asked for less motion or less data. */
-function shouldPlayVideo(): boolean {
-  if (typeof window === "undefined") return false;
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return !reduceMotion && connection?.saveData !== true;
-}
 
 /** Live facts, each linked to where it comes from. A fact we can't read is left out, never guessed. */
 function Proof() {
@@ -53,15 +44,9 @@ function Proof() {
 }
 
 export function LandingHero() {
-  const [playVideo] = useState(shouldPlayVideo);
-
   return (
     <header className="lp-hero">
-      {playVideo ? (
-        <video src={shVid} poster={heroPoster} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
-      ) : (
-        <img className="lp-poster" src={heroPoster} alt="" aria-hidden="true" />
-      )}
+      <HeroVideo className="lp-poster" />
       <div className="lp-shade" aria-hidden="true" />
 
       <nav className="lp-nav" aria-label="Site">

@@ -7,7 +7,6 @@ import {
   TeamAnalyticsSchema,
   CreateTeamRequestSchema,
   InviteToTeamRequestSchema,
-  type Team,
   type TeamRole,
 } from "./team";
 

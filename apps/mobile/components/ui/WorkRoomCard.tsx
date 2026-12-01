@@ -9,7 +9,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Colors } from "react-native/Libraries/NewAppScreen";
 
 export type RoomState = "active" | "break" | "empty";
 

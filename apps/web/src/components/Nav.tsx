@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { DoorOpen, House, MessageCircle, User, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useFocusSession } from "@/hooks/useFocusSession";
 import { activeTab, hidesNav, showsFocusChip } from "@/lib/nav";
-import NotificationBell from "./NotificationBell";
+/**
+ * The bell and the account menu only exist for someone signed in, and the bell brings the
+ * animation library with it. Loading them here put both in the first chunk every visitor
+ * downloads, including the landing page, where neither is ever rendered.
+ */
+const NotificationBell = lazy(() => import("./NotificationBell"));
 import AccountMenu from "./AccountMenu";
 import { FocusTimerChip } from "./focus/FocusTimerChip";
 // The landing's logo file. It stays in apps/web when the landing moves to its own repo (G19).
 import logoFull from "@/assets/landing/logo-full.webp";
 
-type Tab = { id: string; to: string; label: string; icon: string };
+/**
+ * The icon is a component, not a class name. These six glyphs used to come from a whole icon font
+ * fetched from a CDN, which is a third party the brief does not allow, a few hundred kilobytes for
+ * six pictures, and a layout shift when it finally arrived.
+ */
+type Tab = { id: string; to: string; label: string; Icon: LucideIcon };
 
 const SIGNED_IN_TABS: Tab[] = [
-  { id: "today", to: "/home", label: "Home", icon: "fa-regular fa-home" },
-  { id: "rooms", to: "/rooms", label: "Rooms", icon: "fa-solid fa-door-open" },
-  { id: "feed", to: "/feed", label: "Feed", icon: "fa-regular fa-comment" },
+  { id: "today", to: "/home", label: "Home", Icon: House },
+  { id: "rooms", to: "/rooms", label: "Rooms", Icon: DoorOpen },
+  { id: "feed", to: "/feed", label: "Feed", Icon: MessageCircle },
 ];
 
 type Pill = { left: number; top: number; width: number; height: number; opacity: number };
@@ -36,10 +47,10 @@ const Nav = () => {
   const tabs: Tab[] = signedIn
     ? SIGNED_IN_TABS
     : [
-        { id: "home", to: "/", label: "Home", icon: "fa-regular fa-home" },
+        { id: "home", to: "/", label: "Home", Icon: House },
         pathname === "/login"
-          ? { id: "register", to: "/register", label: "Sign up", icon: "fa-regular fa-user" }
-          : { id: "login", to: "/login", label: "Log in", icon: "fa-regular fa-user" },
+          ? { id: "register", to: "/register", label: "Sign up", Icon: User }
+          : { id: "login", to: "/login", label: "Log in", Icon: User },
       ];
 
   const current = signedIn
@@ -115,7 +126,7 @@ const Nav = () => {
                   lit ? "text-black" : "text-black dark:text-white"
                 }`}
               >
-                <i className={`${tab.icon} text-xl sm:mr-2`} aria-hidden="true" />
+                <tab.Icon size={20} aria-hidden="true" className="sm:mr-2" />
                 <span className="hidden sm:inline">{tab.label}</span>
               </Link>
             );
@@ -136,7 +147,9 @@ const Nav = () => {
         {signedIn && (
           <>
             {showsFocusChip(pathname, focus.session.active) && <FocusTimerChip />}
-            <NotificationBell />
+            <Suspense fallback={null}>
+              <NotificationBell />
+            </Suspense>
             <AccountMenu active={current === "you"} />
           </>
         )}

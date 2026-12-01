@@ -15,7 +15,6 @@ const PagerView =
 import feedScreen from "./feedScreen";
 import HomeScreen from "./index";
 import ProfileScreen from "./profile";
-import { Colors } from "react-native/Libraries/NewAppScreen";
 import { useTheme } from "@/hooks/useTheme";
 
 const ROUTES = [

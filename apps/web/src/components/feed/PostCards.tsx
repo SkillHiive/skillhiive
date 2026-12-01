@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Briefcase, DoorOpen, Handshake } from "lucide-react";
 import { Avatar, Text } from "@skillhiive/ui";
@@ -214,23 +214,40 @@ function Caption({ text }: { text: string }) {
  */
 function PostImage({ src, alt }: { src: string; alt: string }) {
   const { colors, radii, spacing } = useTokens();
+  const [loaded, setLoaded] = useState(false);
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
+    <div
       style={{
-        display: "block",
-        width: "100%",
-        maxWidth: "100%",
-        maxHeight: 460,
-        objectFit: "contain",
-        objectPosition: "left center",
+        position: "relative",
         marginTop: spacing.md,
         borderRadius: radii.lg,
+        overflow: "hidden",
         background: colors.surface.secondary,
+        // Hold the space while the picture is on its way, so the card does not jump under the
+        // thumb when it lands. It is let go the moment the real height is known.
+        minHeight: loaded ? undefined : 180,
       }}
-    />
+    >
+      {!loaded && <div className="ui-skeleton" style={{ position: "absolute", inset: 0 }} aria-hidden="true" />}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        style={{
+          display: "block",
+          width: "100%",
+          maxWidth: "100%",
+          maxHeight: 460,
+          objectFit: "contain",
+          objectPosition: "left center",
+          opacity: loaded ? 1 : 0,
+          transition: "opacity var(--dur-move) var(--ease-ui)",
+        }}
+      />
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 // Keyboard hook - MUST be implemented by platform
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export interface KeyboardState {
   isVisible: boolean;
@@ -20,10 +20,10 @@ export interface UseKeyboardReturn {
  * This base implementation throws to enforce platform implementation.
  */
 export function useKeyboard(): UseKeyboardReturn {
-  const [isVisible, setIsVisible] = useState(false);
-  const [height, setHeight] = useState(0);
+  const [isVisible, _setIsVisible] = useState(false);
+  const [height, _setHeight] = useState(0);
   
-  const addListener = (event: "show" | "hide", callback: (height: number) => void) => {
+  const addListener = (event: "show" | "hide", _callback: (height: number) => void) => {
     throw new Error(
       `useKeyboard.addListener("${event}") not implemented. ` +
       `Create useKeyboard.web.ts or useKeyboard.native.ts in your app.`

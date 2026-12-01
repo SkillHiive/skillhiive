@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-/** Branded type helper for IDs */
-export const branded = <T extends string>(name: string) =>
-  z.string().uuid().brand(name);
+/** Branded type helper for IDs. The brand comes from `name`, so there was never a type to take. */
+export const branded = (name: string) => z.string().uuid().brand(name);
 
 /** ISO timestamp string */
 export const isoTimestamp = z.string().datetime({ offset: true });

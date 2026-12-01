@@ -4,8 +4,12 @@
     "strict": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
-      "@skillhiive/*": ["../../packages/*/src"]
+      "@/*": [
+        "./*"
+      ],
+      "@skillhiive/*": [
+        "../../packages/*/src"
+      ]
     }
   },
   "include": [
@@ -13,5 +17,8 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
+  ],
+  "exclude": [
+    "vitest.config.ts"
   ]
 }

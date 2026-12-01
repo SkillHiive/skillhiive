@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { Link } from "react-router";
-import shVid from "@/assets/sh.mp4";
-import heroPoster from "@/assets/hero-poster.webp";
+import { HeroVideo } from "./HeroVideo";
 import { LIVEKIT_REPO_URL, PLATFORM_REPO_URL, STATUS_URL } from "./links";
 
 /** What never comes into your space. Where there is something to check, it links there. */
@@ -39,13 +37,6 @@ export function KeptOutSection() {
 
 /** What isn't live yet, clearly marked: the night shift first, then Works and Crew. */
 export function ComingSection() {
-  // The poppies play here too, dimmed, unless less motion or less data was asked for.
-  const [playVideo] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) &&
-      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData !== true,
-  );
   return (
     <section id="coming" className="lp-section" aria-labelledby="coming-title">
       <div className="lp-wrap">
@@ -53,11 +44,7 @@ export function ComingSection() {
         <h2 id="coming-title">Your space keeps working while you sleep.</h2>
         <div className="lp-coming">
           <div className="lp-night">
-            {playVideo ? (
-              <video src={shVid} poster={heroPoster} autoPlay muted loop playsInline preload="none" aria-hidden="true" />
-            ) : (
-              <img src={heroPoster} alt="" aria-hidden="true" />
-            )}
+            <HeroVideo />
             <span className="lp-pill">stager · desktop app · in progress</span>
             <h3>The night shift</h3>
             <p>Leave what's unfinished on your desk. Your own AI models work through it overnight, on their own branches.</p>

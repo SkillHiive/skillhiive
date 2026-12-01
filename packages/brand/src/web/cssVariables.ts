@@ -70,7 +70,6 @@ import { radii } from "../tokens/radii";
 import { typography } from "../tokens/typography";
 import { shadows } from "../tokens/shadows";
 import { motion } from "../tokens/motion";
-import { breakpoints } from "../tokens/breakpoints";
 import { zIndex } from "../tokens/zIndex";
 
 export function generateAllCSSVariables(): string {

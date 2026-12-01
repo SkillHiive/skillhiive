@@ -1,4 +1,8 @@
 // OpenAPI generation from Zod schemas
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import yaml from "js-yaml";
 import { z } from "zod";
 import {
   RoomSchema,
@@ -105,12 +109,14 @@ for (const [name, schema] of Object.entries(schemas)) {
   openApiSpec.components.schemas[name] = zodToJsonSchema(schema);
 }
 
-// Write to file
-const fs = require("fs");
-const path = require("path");
-const outputPath = path.resolve(__dirname, "../../../../docs/openapi.yaml");
+// Write to file.
+// NOTE: this path leaves the repository. From packages/contracts/src, four levels up is the
+// folder *above* the checkout, so the spec lands outside the repo and the workflow's
+// "check for changes" can never see it. Left as it was, because where it is meant to go is the
+// owner's call, and it is the private docs folder either way.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const outputPath = path.resolve(here, "../../../../docs/openapi.yaml");
 
-const yaml = require("js-yaml");
 fs.writeFileSync(outputPath, yaml.dump(openApiSpec, { lineWidth: -1 }));
 
 console.log(`OpenAPI spec generated at ${outputPath}`);
