@@ -331,6 +331,7 @@ export default function Feed() {
               <EmptyState
                 icon={<Sparkles size={22} />}
                 title={filter === "projects" ? "No projects yet" : "Nothing shipped yet"}
+                note="Work from the people you follow shows up here."
               />
             </div>
           ) : (
