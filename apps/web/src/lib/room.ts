@@ -210,3 +210,20 @@ export function decodeCubicleMessage(bytes: Uint8Array): CubicleMessage | null {
   if (event === "request" && cubicleRoomName === undefined) return null;
   return cubicleRoomName === undefined ? { event: event as CubicleEvent } : { event: event as CubicleEvent, cubicleRoomName };
 }
+
+/**
+ * Whether a connection that has not come up yet should be tried again.
+ *
+ * Leaving a room sets the connected flag back to false, which looks exactly like a connection that
+ * never came up. The watchdog then reconnected a room the person had already left, and the fresh
+ * connection switched their camera on again from the choice they made at the door, so the light
+ * came back for a few seconds after they had gone. Leaving has to be part of the question.
+ */
+export function shouldRetryConnection(state: {
+  connected: boolean;
+  leaving: boolean;
+  attempts: number;
+  max: number;
+}): boolean {
+  return !state.connected && !state.leaving && state.attempts < state.max;
+}
