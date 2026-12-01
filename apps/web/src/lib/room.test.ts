@@ -11,8 +11,7 @@ import {
   suggestRoom,
   lastClockOffset,
   rememberClockOffset,
-  serverNow,
-} from "./room";
+  serverNow, shouldRetryConnection } from "./room";
 
 const NAME = "cub_" + "ab12cd34".repeat(3);
 
@@ -177,5 +176,29 @@ describe("roomFact", () => {
   it("leaves ordinary captions alone", () => {
     expect(roomFact("I spent 52m in traffic")).toBeNull();
     expect(roomFact("Notes\n52 minutes in deep-work")).toBeNull();
+  });
+});
+
+describe("retrying a connection that has not come up", () => {
+  const base = { connected: false, leaving: false, attempts: 0, max: 3 };
+
+  it("tries again when the room simply has not connected", () => {
+    expect(shouldRetryConnection(base)).toBe(true);
+  });
+
+  it("never tries again once the person has left", () => {
+    // The bug: leaving sets the connected flag back to false, which looked exactly like a
+    // connection that never came up. The room was reconnected behind someone who had gone, and
+    // the fresh connection turned their camera back on for a few seconds.
+    expect(shouldRetryConnection({ ...base, leaving: true })).toBe(false);
+  });
+
+  it("does not try again once it is connected", () => {
+    expect(shouldRetryConnection({ ...base, connected: true })).toBe(false);
+  });
+
+  it("gives up after the last attempt", () => {
+    expect(shouldRetryConnection({ ...base, attempts: 2 })).toBe(true);
+    expect(shouldRetryConnection({ ...base, attempts: 3 })).toBe(false);
   });
 });

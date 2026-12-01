@@ -31,6 +31,7 @@ import {
   rememberClockOffset,
   ROOM_CAP,
   serverNow,
+  shouldRetryConnection,
   type CubicleMessage,
 } from "@/lib/room";
 import { ConferenceView } from "./RoomTiles";
@@ -148,6 +149,8 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   const [joined, setJoined] = useState(false);
 
   const intentionalLeaveRef = useRef(false);
+  /** Whether this room has ever been connected, so a reconnect can tell itself from a first join. */
+  const joinedOnceRef = useRef(false);
   const connectedRef = useRef(false);
   const micEnabledRef = useRef(false);
   const camEnabledRef = useRef(false);
@@ -291,13 +294,20 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   }, [profile?.username, retryTick]);
 
   useEffect(() => {
-    if (!livekitReady || !token) return;
+    if (!livekitReady || !token || intentionalLeaveRef.current) return;
     connectedRef.current = false;
 
     const delay = BASE_RETRY_DELAY_MS * Math.pow(2, reconnectAttemptRef.current);
     const t = setTimeout(() => {
       if (connectedRef.current) return;
-      if (reconnectAttemptRef.current < MAX_AUTO_RETRIES) {
+      if (
+        shouldRetryConnection({
+          connected: connectedRef.current,
+          leaving: intentionalLeaveRef.current,
+          attempts: reconnectAttemptRef.current,
+          max: MAX_AUTO_RETRIES,
+        })
+      ) {
         reconnectAttemptRef.current += 1;
         setReconnecting(true);
         setToken(null);
@@ -641,7 +651,7 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   }, [cubicleToken]);
 
   const handleConnected = useCallback(async () => {
-    if (connectedRef.current) return;
+    if (connectedRef.current || intentionalLeaveRef.current) return;
     connectedRef.current = true;
     reconnectAttemptRef.current = 0;
     setReconnecting(false);
@@ -678,7 +688,11 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
       // A blocked or missing device is not fatal: the state is read back from lp below.
     }
 
-    if (joinWithCam) {
+    // On the way in, what they chose at the door. On the way back after a drop, what they had
+    // when it dropped: someone who turned the camera off should not find it on again.
+    const wantCam = joinedOnceRef.current ? camEnabledRef.current : joinWithCam;
+    joinedOnceRef.current = true;
+    if (wantCam) {
       let camOk = false;
       for (let i = 0; i < 2 && !camOk; i++) {
         try {
@@ -777,10 +791,30 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
     }
   }
 
+  /**
+   * Let go of the camera and microphone now, without waiting for anything.
+   *
+   * Stopping the tracks is what puts the light out. Unpublishing and disconnecting tell the server,
+   * which takes as long as the network takes, and the device stays live for all of it.
+   */
+  function stopLocalCapture() {
+    for (const r of [roomRef.current, cubicleRoomRef.current]) {
+      r?.localParticipant.trackPublications.forEach((pub) => pub.track?.stop());
+    }
+  }
+
+  // Any other way out of the room, including a navigation that never reaches the leave button,
+  // still puts the light out. It reads refs only, so the first instance stays correct.
+  useEffect(() => () => stopLocalCapture(), []);
+
   /** Disconnect and go back to the rooms list. The focus time is already saved by then. */
   async function disconnectAndGo(draft?: string) {
     intentionalLeaveRef.current = true;
     segmentStartRef.current = null;
+    // The camera light goes out here, not after the server has been told. Everything below this
+    // can wait on the network, and a device held for even a second after someone has left the
+    // room reads as the app still watching them.
+    stopLocalCapture();
     if (cubicleRef.current.status === "active") await endCubicle();
     const sync = syncRef.current;
     const r = roomRef.current;
@@ -1011,9 +1045,16 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
         onConnected={handleConnected}
         onDisconnected={handleDisconnected}
         onError={(e) => {
-          if (!connectedRef.current) {
+          if (!connectedRef.current && !intentionalLeaveRef.current) {
             console.warn("LiveKit connect error:", e?.message ?? e);
-            if (reconnectAttemptRef.current < MAX_AUTO_RETRIES) {
+            if (
+              shouldRetryConnection({
+                connected: connectedRef.current,
+                leaving: intentionalLeaveRef.current,
+                attempts: reconnectAttemptRef.current,
+                max: MAX_AUTO_RETRIES,
+              })
+            ) {
               reconnectAttemptRef.current += 1;
               setReconnecting(true);
               setToken(null);
