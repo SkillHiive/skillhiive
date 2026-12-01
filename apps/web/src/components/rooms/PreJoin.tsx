@@ -32,8 +32,16 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
   const [canFlip, setCanFlip] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  /**
+   * Which request for the camera is the one we still want. Asking takes as long as the person takes
+   * to answer the browser, and they can leave, flip or switch the camera off in the meantime. Any
+   * stream that arrives from an older request is handed straight back, or the camera stays on with
+   * nobody holding it and only a reload turns the light off.
+   */
+  const wantedRef = useRef(0);
 
   const stopPreview = useCallback(() => {
+    wantedRef.current++;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -42,8 +50,14 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
   const startPreview = useCallback(
     async (facingMode: "user" | "environment") => {
       stopPreview();
+      const wanted = ++wantedRef.current;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        // They changed their mind while the browser was asking, so let the device go.
+        if (wanted !== wantedRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return false;
+        }
         streamRef.current = stream;
         setBlocked(false);
         if (videoRef.current) {
