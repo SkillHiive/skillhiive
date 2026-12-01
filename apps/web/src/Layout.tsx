@@ -28,6 +28,7 @@ const UserProfile = lazy(() => import("./pages/UserProfile"));
 const ProfileById = lazy(() => import("./pages/ProfileById"));
 const Project = lazy(() => import("./pages/Project"));
 const Post = lazy(() => import("./pages/Post"));
+const Piece = lazy(() => import("./pages/Piece"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const SettingsProfile = lazy(() => import("./pages/SettingsProfile"));
 const SettingsTrackers = lazy(() => import("./pages/SettingsTrackers"));
@@ -171,6 +172,15 @@ function AppRoutes({ background }: { background: Location | null }) {
             <>
               <SEO />
               <UserProfile />
+            </>
+          }
+        />
+        <Route
+          path="/piece/:pieceId"
+          element={
+            <>
+              <SEO />
+              <Piece />
             </>
           }
         />

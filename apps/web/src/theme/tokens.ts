@@ -100,6 +100,8 @@ export interface ColorPalette {
     danger: string;
   };
   overlay: { scrim: string; glassTint: string; press: string };
+  /** One colour per craft, for the mix on a profile. See the note on craftPalette below. */
+  craft: { code: string; writing: string; design: string; audio: string; video: string; other: string };
   brand: typeof brand;
   chat: {
     incomingBg: string;
@@ -110,6 +112,18 @@ export interface ColorPalette {
   };
 }
 
+/**
+ * The craft colours, kept here and not yet in `@skillhiive/brand`.
+ *
+ * A colour belongs to a craft, never to a position in a bar: writing is this violet whether it is
+ * 28% of someone's month or 4%, so the mix does not recolour itself every time the shares move.
+ * The hues avoid the ones already spoken for as states, since green means up, live and mic open,
+ * red means danger, amber means warning and blue means info. A chart that borrows one of those
+ * spends a meaning the rest of the app relies on.
+ *
+ * They live in the app's own tokens until the coordinator answers whether a categorical data
+ * palette belongs in the brand package (asked 2026-12-01). Move them there, not copy.
+ */
 export const lightPalette: ColorPalette = {
   navbar: { text: "#000000", activeText: "#000000" },
   bg: {
@@ -157,6 +171,14 @@ export const lightPalette: ColorPalette = {
     scrim: "rgba(10,10,14,0.45)",
     glassTint: "rgba(255,255,255,0.72)",
     press: "rgba(15,15,18,0.06)",
+  },
+  craft: {
+    code: "#fffd01",
+    writing: "#8b7cf6",
+    design: "#f472b6",
+    audio: "#2dd4bf",
+    video: "#94a3b8",
+    other: "#52525b",
   },
   brand,
   chat: {
@@ -215,6 +237,14 @@ export const darkPalette: ColorPalette = {
     scrim: "rgba(0,0,0,0.72)",
     glassTint: "rgba(18,18,18,0.72)",
     press: "rgba(255,255,255,0.06)",
+  },
+  craft: {
+    code: "#fffd01",
+    writing: "#8b7cf6",
+    design: "#f472b6",
+    audio: "#2dd4bf",
+    video: "#94a3b8",
+    other: "#52525b",
   },
   brand,
   chat: {
