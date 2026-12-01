@@ -48,3 +48,5 @@ ios/build
 # Misc
 *.tgz
 .cache
+# Vitest writes these beside the config while it resolves it.
+*.timestamp-*.mjs

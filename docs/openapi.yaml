@@ -1,0 +1,894 @@
+openapi: 3.1.0
+info:
+  title: SkillHiive API
+  version: 1.0.0
+  description: SkillHiive API contracts generated from Zod schemas
+servers:
+  - url: https://api.skillhiive.com
+    description: Production server
+  - url: http://localhost:3000
+    description: Development server
+components:
+  schemas:
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        hostId:
+          type: string
+          format: uuid
+        phase:
+          type: string
+          enum: &ref_0
+            - waiting
+            - focusing
+            - break
+            - ending
+            - ended
+        settings:
+          type: object
+          properties:
+            focusDurationMinutes:
+              type: number
+            breakDurationMinutes:
+              type: number
+            cycles:
+              type: number
+            micAllowedDuringFocus:
+              type: boolean
+            autoStartBreaks:
+              type: boolean
+            autoStartFocus:
+              type: boolean
+          required: []
+        capacity:
+          type: object
+          properties:
+            max:
+              type: number
+            current:
+              type: number
+          required:
+            - max
+            - current
+        startedAt:
+          type: string
+          nullable: true
+        endedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        isPrivate:
+          type: boolean
+        inviteCode:
+          type: string
+      required:
+        - id
+        - name
+        - hostId
+        - settings
+        - capacity
+        - startedAt
+        - endedAt
+        - createdAt
+        - updatedAt
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        roomId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        identity:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+            - host
+            - moderator
+            - member
+            - viewer
+        joinedAt:
+          type: string
+        leftAt:
+          type: string
+          nullable: true
+        isLocal:
+          type: boolean
+        isMuted:
+          type: boolean
+        isCameraOn:
+          type: boolean
+        isScreenSharing:
+          type: boolean
+        connectionQuality:
+          type: string
+          enum:
+            - excellent
+            - good
+            - fair
+            - poor
+            - disconnected
+      required:
+        - id
+        - roomId
+        - userId
+        - identity
+        - name
+        - joinedAt
+        - leftAt
+    Phase:
+      type: string
+      enum: *ref_0
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        avatar:
+          type: string
+          nullable: true
+        banner:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        lastSeenAt:
+          type: string
+          nullable: true
+        isOnline:
+          type: boolean
+        timezone:
+          type: string
+        locale:
+          type: string
+      required:
+        - id
+        - username
+        - email
+        - createdAt
+        - updatedAt
+        - lastSeenAt
+    PublicProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        avatar:
+          type: string
+          nullable: true
+        banner:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        isOnline:
+          type: boolean
+        lastSeenAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - username
+        - createdAt
+        - lastSeenAt
+    Team:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+          nullable: true
+        avatar:
+          type: string
+          nullable: true
+        banner:
+          type: string
+          nullable: true
+        ownerId:
+          type: string
+          format: uuid
+        isPrivate:
+          type: boolean
+        inviteCode:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        memberCount:
+          type: number
+      required:
+        - id
+        - name
+        - slug
+        - ownerId
+        - createdAt
+        - updatedAt
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        teamId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - owner
+            - admin
+            - member
+            - guest
+        joinedAt:
+          type: string
+        invitedBy:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+      required:
+        - id
+        - teamId
+        - userId
+        - joinedAt
+        - invitedBy
+    TeamRhythm:
+      type: object
+      properties:
+        teamId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        timezone:
+          type: string
+        schedule:
+          type: array
+          items:
+            type: object
+            properties:
+              dayOfWeek:
+                type: number
+              startTime:
+                type: string
+              durationMinutes:
+                type: number
+              focusDurationMinutes:
+                type: number
+              breakDurationMinutes:
+                type: number
+              cycles:
+                type: number
+            required:
+              - dayOfWeek
+              - startTime
+              - durationMinutes
+        autoStart:
+          type: boolean
+        adminOnlyStart:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - teamId
+        - schedule
+        - createdAt
+        - updatedAt
+    CuePushBody:
+      type: object
+      properties:
+        pushId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+        timeEntries:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              projectId:
+                type: string
+                nullable: true
+              projectName:
+                type: string
+              startedAt:
+                type: string
+              endedAt:
+                type: string
+              durationSeconds:
+                type: number
+              source:
+                type: string
+                enum:
+                  - wakatime
+                  - hackatime
+                  - manual
+              metadata:
+                type: object
+            required:
+              - id
+              - projectName
+              - startedAt
+              - endedAt
+              - durationSeconds
+              - source
+        focusSessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              projectId:
+                type: string
+                format: uuid
+                nullable: true
+              taskText:
+                type: string
+                nullable: true
+              estimateMinutes:
+                type: number
+                nullable: true
+              durationSeconds:
+                type: number
+              interrupted:
+                type: boolean
+              completedAt:
+                type: string
+            required:
+              - id
+              - projectId
+              - estimateMinutes
+              - durationSeconds
+              - completedAt
+        sessionNotes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              projectId:
+                type: string
+                format: uuid
+                nullable: true
+              ritualType:
+                type: string
+                enum:
+                  - checkin
+                  - checkout
+                  - capture
+                  - weekly_review
+              body:
+                type: string
+              blockers:
+                type: string
+                nullable: true
+              actualMinutes:
+                type: number
+                nullable: true
+              createdAt:
+                type: string
+            required:
+              - id
+              - projectId
+              - ritualType
+              - body
+              - actualMinutes
+              - createdAt
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              description:
+                type: string
+                nullable: true
+              color:
+                type: string
+                nullable: true
+              createdAt:
+                type: string
+            required:
+              - id
+              - name
+              - createdAt
+        deviceInfo:
+          type: object
+          properties:
+            platform:
+              type: string
+              enum:
+                - macos
+                - linux
+                - windows
+            arch:
+              type: string
+              enum:
+                - x64
+                - arm64
+            version:
+              type: string
+            hostname:
+              type: string
+              nullable: true
+          required:
+            - platform
+            - arch
+            - version
+      required:
+        - pushId
+        - userId
+        - deviceId
+        - createdAt
+        - timeEntries
+        - focusSessions
+        - sessionNotes
+        - projects
+        - deviceInfo
+    CueModel:
+      type: object
+      properties:
+        head:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            projectId:
+              type: string
+              format: uuid
+              nullable: true
+            projectName:
+              type: string
+              nullable: true
+            taskText:
+              type: string
+              nullable: true
+            estimateMinutes:
+              type: number
+              nullable: true
+            durationSeconds:
+              type: number
+            startedAt:
+              type: string
+            isActive:
+              type: boolean
+            isPaused:
+              type: boolean
+          required:
+            - id
+            - projectId
+            - estimateMinutes
+            - durationSeconds
+            - startedAt
+            - isActive
+            - isPaused
+          nullable: true
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              description:
+                type: string
+                nullable: true
+              color:
+                type: string
+                nullable: true
+              totalMinutes:
+                type: number
+              totalSessions:
+                type: number
+              lastWorkedAt:
+                type: string
+                nullable: true
+              createdAt:
+                type: string
+            required:
+              - id
+              - name
+              - totalMinutes
+              - totalSessions
+              - lastWorkedAt
+              - createdAt
+        recentSessions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              projectId:
+                type: string
+                format: uuid
+                nullable: true
+              projectName:
+                type: string
+                nullable: true
+              taskText:
+                type: string
+                nullable: true
+              estimateMinutes:
+                type: number
+                nullable: true
+              durationSeconds:
+                type: number
+              interrupted:
+                type: boolean
+              completedAt:
+                type: string
+            required:
+              - id
+              - projectId
+              - estimateMinutes
+              - durationSeconds
+              - interrupted
+              - completedAt
+        recentNotes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              projectId:
+                type: string
+                format: uuid
+                nullable: true
+              projectName:
+                type: string
+                nullable: true
+              ritualType:
+                type: string
+                enum:
+                  - checkin
+                  - checkout
+                  - capture
+                  - weekly_review
+              body:
+                type: string
+              blockers:
+                type: string
+                nullable: true
+              actualMinutes:
+                type: number
+                nullable: true
+              createdAt:
+                type: string
+            required:
+              - id
+              - projectId
+              - ritualType
+              - body
+              - actualMinutes
+              - createdAt
+        stats:
+          type: object
+          properties:
+            todayMinutes:
+              type: number
+            todaySessions:
+              type: number
+            weekMinutes:
+              type: number
+            weekSessions:
+              type: number
+            currentStreak:
+              type: number
+            longestStreak:
+              type: number
+            lastWorkedAt:
+              type: string
+              nullable: true
+          required:
+            - todayMinutes
+            - todaySessions
+            - weekMinutes
+            - weekSessions
+            - currentStreak
+            - longestStreak
+            - lastWorkedAt
+        nextAction:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - continue
+                - start_new
+                - review
+                - break
+            message:
+              type: string
+            projectId:
+              type: string
+              format: uuid
+              nullable: true
+            projectName:
+              type: string
+              nullable: true
+          required:
+            - type
+            - message
+            - projectId
+          nullable: true
+        sync:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+                - synced
+                - pending
+                - error
+                - offline
+            lastSyncedAt:
+              type: string
+              nullable: true
+            pendingCount:
+              type: number
+            error:
+              type: string
+              nullable: true
+          required:
+            - status
+            - lastSyncedAt
+            - pendingCount
+        generatedAt:
+          type: string
+      required:
+        - head
+        - projects
+        - recentSessions
+        - recentNotes
+        - stats
+        - nextAction
+        - sync
+        - generatedAt
+    OrchestrateResult:
+      type: object
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - planned
+            - executing
+            - reviewing
+            - completed
+            - failed
+        plan:
+          type: object
+          properties:
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  description:
+                    type: string
+                  tool:
+                    type: string
+                  args:
+                    type: object
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - running
+                      - completed
+                      - failed
+                  output:
+                    type: string
+                    nullable: true
+                  error:
+                    type: string
+                    nullable: true
+                required:
+                  - id
+                  - description
+                  - tool
+                  - args
+                  - status
+            estimatedDurationMinutes:
+              type: number
+          required:
+            - steps
+            - estimatedDurationMinutes
+        result:
+          type: object
+          properties:
+            summary:
+              type: string
+            filesChanged:
+              type: array
+              items:
+                type: string
+            testsPassed:
+              type: boolean
+            buildPassed:
+              type: boolean
+            diff:
+              type: string
+              nullable: true
+          required:
+            - summary
+            - filesChanged
+            - testsPassed
+            - buildPassed
+          nullable: true
+        startedAt:
+          type: string
+        completedAt:
+          type: string
+          nullable: true
+        generatedAt:
+          type: string
+      required:
+        - taskId
+        - status
+        - plan
+        - result
+        - startedAt
+        - completedAt
+        - generatedAt
+    OrchestrationTask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - orchestrate-task
+            - publish-post
+            - notify-allies
+            - orchestrate-team-task
+            - sync-time-trackers
+            - generate-insights
+            - cleanup
+        status:
+          type: string
+          enum:
+            - queued
+            - planning
+            - executing
+            - awaiting-review
+            - approved
+            - rejected
+            - completed
+            - failed
+            - cancelled
+        priority:
+          type: string
+          enum:
+            - low
+            - normal
+            - high
+            - critical
+        payload:
+          type: object
+        result:
+          type: object
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        startedAt:
+          type: string
+          nullable: true
+        completedAt:
+          type: string
+          nullable: true
+        retries:
+          type: number
+        maxRetries:
+          type: number
+        scheduledFor:
+          type: string
+          nullable: true
+      required:
+        - id
+        - userId
+        - type
+        - status
+        - payload
+        - result
+        - createdAt
+        - startedAt
+        - completedAt
+        - scheduledFor
+paths: {}

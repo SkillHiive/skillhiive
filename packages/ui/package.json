@@ -17,8 +17,8 @@
     "build": "tsc -b",
     "dev": "tsc -b --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext ts,tsx",
-    "test": "vitest run",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
@@ -29,12 +29,13 @@
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "vitest": "^2.1.8",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^4.3.1",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.8"
   },
   "files": [
     "dist"

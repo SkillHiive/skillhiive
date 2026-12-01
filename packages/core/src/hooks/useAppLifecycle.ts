@@ -1,5 +1,5 @@
 // App lifecycle hook - MUST be implemented by platform
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export type AppState = "active" | "background" | "inactive";
 
@@ -19,9 +19,9 @@ export interface UseAppLifecycleReturn extends AppLifecycleState {
  * This base implementation throws to enforce platform implementation.
  */
 export function useAppLifecycle(): UseAppLifecycleReturn {
-  const [state, setState] = useState<AppState>("active");
+  const [state, _setState] = useState<AppState>("active");
   
-  const addListener = (callback: (state: AppState) => void) => {
+  const addListener = (_callback: (state: AppState) => void) => {
     throw new Error(
       `useAppLifecycle.addListener() not implemented. ` +
       `Create useAppLifecycle.web.ts or useAppLifecycle.native.ts in your app.`

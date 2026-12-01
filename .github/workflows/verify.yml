@@ -11,6 +11,9 @@ env:
   TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
 jobs:
+  # Typecheck, lint, test and build the whole workspace. Run through turbo from the root so the
+  # shared packages are built before anything type-checks against them: they resolve to their
+  # dist, and a job that builds an app on its own cannot see them.
   verify:
     name: Verify (Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
@@ -20,27 +23,16 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
           run_install: false
 
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        run: echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          node-version: '20'
+          cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -60,6 +52,8 @@ jobs:
       - name: Contract tests
         run: pnpm run test:contracts
 
+  # The web app on its own, so a break in it is named in the checks rather than buried in the
+  # workspace job. Filtered through turbo, which builds its workspace dependencies first.
   verify-web:
     name: Verify Web App
     runs-on: ubuntu-latest
@@ -67,24 +61,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
           run_install: false
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Web
-        run: cd apps/web && pnpm run build
-
-      - name: Typecheck Web
-        run: cd apps/web && pnpm run typecheck
+      - name: Typecheck and build Web
+        run: pnpm turbo run typecheck build --filter=@skillhiive/web
 
   verify-mobile:
     name: Verify Mobile App
@@ -93,21 +85,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
           run_install: false
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck Mobile
-        run: cd apps/mobile && pnpm run typecheck
+        run: pnpm turbo run typecheck --filter=@skillhiive/mobile
 
   generate-openapi:
     name: Generate OpenAPI
@@ -126,12 +119,20 @@ jobs:
         with:
           run_install: false
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The script lives in the root package.json and resolves its paths from the repository
+      # root, so it runs from there. It used to run with the working directory set to
+      # packages/contracts, where that script does not exist.
       - name: Generate OpenAPI
         run: pnpm run generate-openapi
-        working-directory: packages/contracts
 
       - name: Check for changes
         run: |

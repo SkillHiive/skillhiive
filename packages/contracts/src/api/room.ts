@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   isoTimestamp,
   nonEmptyString,
-  optionalNonEmptyString,
   nonNegativeInt,
   branded,
 } from "../zod";

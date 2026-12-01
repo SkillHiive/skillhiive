@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Only the pure helpers are under test here, but the module they live in reaches the Supabase
+// client, which builds itself at import time and needs env vars CI has no reason to hold.
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
 import { craftMix, layoutFrom, receipts, spanWeeks, type Piece } from "./wall";
 
 function piece(over: Partial<Piece> = {}): Piece {

@@ -133,14 +133,19 @@
   --font-display-bold: "popreg-bold";
 }
 
+/* Subset to Latin and the punctuation we use, as woff2: 144 kB of TTF became 8. Anything outside
+   that set falls back to the system sans, which is the right trade for an English interface.
+   `swap` so text is readable while the font is still on its way. */
 @font-face {
   font-family: "popreg";
-  src: url(./assets/fonts/poppins/Poppins-Regular.ttf);
+  src: url(./assets/fonts/poppins/Poppins-Regular.woff2) format("woff2");
+  font-display: swap;
 }
 
 @font-face {
   font-family: "popreg-bold";
-  src: url(./assets/fonts/poppins/Poppins-Bold.ttf);
+  src: url(./assets/fonts/poppins/Poppins-Bold.woff2) format("woff2");
+  font-display: swap;
 }
 
 body {

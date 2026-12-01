@@ -8,8 +8,6 @@ import {
   CueThreadsRequestSchema,
   CueStopRequestSchema,
   CueOrchestrateRequestSchema,
-  type CueModel,
-  type OrchestrateResult,
 } from "./cue";
 
 describe("Cue Contracts", () => {

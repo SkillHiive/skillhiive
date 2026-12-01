@@ -1,5 +1,5 @@
 // Platform permissions hook - MUST be implemented by platform
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export type PermissionType = "camera" | "microphone" | "notifications" | "location" | "contacts" | "photos";
 
@@ -31,7 +31,7 @@ const defaultStatuses: Record<PermissionType, PermissionStatus> = {
  * This base implementation throws to enforce platform implementation.
  */
 export function usePermissions(): UsePermissionsReturn {
-  const [statuses, setStatuses] = useState<Record<PermissionType, PermissionStatus>>(defaultStatuses);
+  const [statuses, _setStatuses] = useState<Record<PermissionType, PermissionStatus>>(defaultStatuses);
   
   // This will be replaced by platform implementation
   const request = async (type: PermissionType): Promise<PermissionStatus> => {

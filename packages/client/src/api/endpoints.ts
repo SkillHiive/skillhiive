@@ -1,5 +1,5 @@
 // API endpoints
-import { apiGet, apiPost, apiPut, apiDelete, supabaseApiRequest } from "./client";
+import { supabaseApiRequest } from "./client";
 
 export interface LiveKitTokenResponse {
   token: string;

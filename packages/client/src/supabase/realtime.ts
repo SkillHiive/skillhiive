@@ -50,7 +50,7 @@ export function subscribeToTable<T = any>(
 
 export function subscribeToUserPresence(
   userId: string,
-  callback: (presence: { user_id: string; status: string; room_id: string | null }) => void
+  _callback: (presence: { user_id: string; status: string; room_id: string | null }) => void
 ): RealtimeSubscription {
   const client = getSupabaseClient();
   
@@ -58,13 +58,12 @@ export function subscribeToUserPresence(
   
   channel
     .on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState();
       // Handle presence sync
     })
-    .on("presence", { event: "join" }, ({ key, newPresences }) => {
+    .on("presence", { event: "join" }, ({ key: _key, newPresences: _newPresences }) => {
       // Handle user joining
     })
-    .on("presence", { event: "leave" }, ({ key, leftPresences }) => {
+    .on("presence", { event: "leave" }, ({ key: _key, leftPresences: _leftPresences }) => {
       // Handle user leaving
     })
     .subscribe();

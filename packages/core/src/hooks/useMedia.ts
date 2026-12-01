@@ -1,5 +1,5 @@
 // Media hook - MUST be implemented by platform
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 
 export interface MediaStream {
   audio: boolean;
@@ -25,13 +25,13 @@ export interface UseMediaReturn {
  * This base implementation throws to enforce platform implementation.
  */
 export function useMedia(): UseMediaReturn {
-  const [audio, setAudio] = useState(false);
-  const [video, setVideo] = useState(false);
-  const [stream, setStream] = useState<MediaStream | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [audio, _setAudio] = useState(false);
+  const [video, _setVideo] = useState(false);
+  const [stream, _setStream] = useState<MediaStream | null>(null);
+  const [error, _setError] = useState<Error | null>(null);
+  const _streamRef = useRef<MediaStream | null>(null);
   
-  const start = async (constraints?: MediaStreamConstraints): Promise<MediaStream | null> => {
+  const start = async (_constraints?: MediaStreamConstraints): Promise<MediaStream | null> => {
     throw new Error(
       `useMedia.start() not implemented. ` +
       `Create useMedia.web.ts or useMedia.native.ts in your app.`

@@ -10,7 +10,6 @@ import {
   SyncTimeTrackersPayloadSchema,
   GenerateInsightsPayloadSchema,
   CleanupPayloadSchema,
-  type OrchestrationTask,
 } from "./orchestration";
 
 describe("Orchestration Contracts", () => {

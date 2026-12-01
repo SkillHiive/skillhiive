@@ -1,4 +1,8 @@
 // OpenAPI generation from Zod schemas
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import yaml from "js-yaml";
 import { z } from "zod";
 import {
   RoomSchema,
@@ -86,12 +90,12 @@ const schemas = {
 const openApiSpec = {
   openapi: "3.1.0",
   info: {
-    title: "SkillHive API",
+    title: "SkillHiive API",
     version: "1.0.0",
-    description: "SkillHive API contracts generated from Zod schemas",
+    description: "SkillHiive API contracts generated from Zod schemas",
   },
   servers: [
-    { url: "https://api.skillhivelabs.com", description: "Production server" },
+    { url: "https://api.skillhiive.com", description: "Production server" },
     { url: "http://localhost:3000", description: "Development server" },
   ],
   components: {
@@ -105,12 +109,16 @@ for (const [name, schema] of Object.entries(schemas)) {
   openApiSpec.components.schemas[name] = zodToJsonSchema(schema);
 }
 
-// Write to file
-const fs = require("fs");
-const path = require("path");
-const outputPath = path.resolve(__dirname, "../../../../docs/openapi.yaml");
+// Write to file.
+// Three levels up from packages/contracts/src is the repository root. It used to be four, which
+// is the folder *above* the checkout: the spec landed outside the repository, so the workflow's
+// "check for changes" could never see it, and on a fresh runner there was no such folder to
+// write into at all. The spec is generated from this repository's own schemas, so it belongs in
+// this repository.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const outputPath = path.resolve(here, "../../../docs/openapi.yaml");
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
-const yaml = require("js-yaml");
 fs.writeFileSync(outputPath, yaml.dump(openApiSpec, { lineWidth: -1 }));
 
 console.log(`OpenAPI spec generated at ${outputPath}`);

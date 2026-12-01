@@ -48,7 +48,6 @@ function enqueue(item: QueueItem) {
 
 function isOnline(): boolean {
   if (typeof navigator === "undefined") return true;
-  // @ts-ignore - navigator.onLine exists but not in types
   return navigator.onLine ?? true;
 }
 

@@ -1,5 +1,5 @@
 // Focus mode hook - MUST be implemented by platform
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export interface FocusModeState {
   isEnabled: boolean;
@@ -18,7 +18,7 @@ export interface UseFocusModeReturn extends FocusModeState {
  * This base implementation throws to enforce platform implementation.
  */
 export function useFocusMode(): UseFocusModeReturn {
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [isEnabled, _setIsEnabled] = useState(false);
   const [isSupported] = useState(false);
   
   const enable = async () => {
