@@ -4,6 +4,9 @@ import { CircleCheck, FolderGit2, Keyboard, Lock, MessageSquare, Pencil, Timer }
 import AllyButton from "@/components/AllyButton";
 import { PostCard, type PostModel } from "@/components/feed/PostCards";
 import { ActivityCard } from "@/components/profile/ActivityCard";
+import { Wall } from "@/components/profile/Wall";
+import { ArrangeDialog } from "@/components/profile/ArrangeDialog";
+import { FinishDialog } from "@/components/profile/FinishDialog";
 import { EditableImage } from "@/components/profile/EditableImage";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState, Skeleton } from "@/components/ui/States";
@@ -14,6 +17,7 @@ import { loadErrorMessage } from "@/lib/load";
 import { fetchUserPosts } from "@/lib/posts";
 import { profileSummary } from "@/lib/profileActivity";
 import { timeAgo } from "@/lib/timeAgo";
+import { fetchWall, layoutFrom, type Piece, type ProfileLayout } from "@/lib/wall";
 import { fetchUserCodingTime, formatDuration, type UserCodingTime } from "@/lib/timeTracker";
 import {
   fetchFocusStats,
@@ -50,14 +54,26 @@ interface Loaded {
   /** Posts and allies are only readable when signed in. */
   posts: PostModel[];
   allyCount: number | null;
+  wall: Piece[];
+  layout: ProfileLayout;
 }
 
 async function loadProfilePage(username: string, signedIn: boolean): Promise<Loaded> {
   const profile = await fetchPublicProfile(username);
-  const empty = { focus: null, focusDays: [], coding: null, projects: [], shipped: [], posts: [], allyCount: null };
+  const empty = {
+    focus: null,
+    focusDays: [],
+    coding: null,
+    projects: [],
+    shipped: [],
+    posts: [],
+    allyCount: null,
+    wall: [],
+    layout: layoutFrom(null),
+  };
   if (!profile) return { for: username, profile: null, ...empty };
   const id = profile.id;
-  const [focus, focusDays, coding, projects, shipped, posts, allyCount] = await Promise.all([
+  const [focus, focusDays, coding, projects, shipped, posts, allyCount, wall] = await Promise.all([
     fetchFocusStats(id),
     fetchHeatmap(id, HEATMAP_DAYS),
     fetchUserCodingTime(id),
@@ -65,8 +81,22 @@ async function loadProfilePage(username: string, signedIn: boolean): Promise<Loa
     fetchRecentShipped(id, SHIPPED_FETCH),
     signedIn ? fetchUserPosts(id).catch((): PostModel[] => []) : Promise.resolve<PostModel[]>([]),
     signedIn ? countAllies(id).catch(() => null) : Promise.resolve(null),
+    // A Wall that fails to load leaves the rest of the profile standing.
+    fetchWall(id).catch((): Piece[] => []),
   ]);
-  return { for: username, profile, focus, focusDays, coding, projects, shipped, posts, allyCount };
+  return {
+    for: username,
+    profile,
+    focus,
+    focusDays,
+    coding,
+    projects,
+    shipped,
+    posts,
+    allyCount,
+    wall,
+    layout: layoutFrom(profile.profile_layout),
+  };
 }
 
 /** Sections rise in together, a beat apart. */
@@ -86,6 +116,8 @@ export default function UserProfile() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<{ for: string; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [arranging, setArranging] = useState(false);
+  const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
     if (!username || !authReady) return;
@@ -169,6 +201,8 @@ export default function UserProfile() {
   const codingPrivate = isOwn && !!coding && coding.total_seconds > 0 && !coding.is_public;
   const shipped = data.shipped.slice(0, SHIPPED_SHOWN);
   const showBanner = !!profile.banner || isOwn;
+  /** A section the owner has hidden is simply not there; nobody is told it exists. */
+  const shows = (key: string) => data.layout.sections.find((s) => s.key === key)?.on !== false;
 
   const patchProfile = (patch: Partial<PublicProfile>) =>
     setLoaded((prev) => (prev?.profile ? { ...prev, profile: { ...prev.profile, ...patch } } : prev));
@@ -306,8 +340,41 @@ export default function UserProfile() {
           </div>
         </div>
 
-        {/* The one summary and heatmap */}
-        {summary ? (
+        {/* What they made comes first: the Wall is what a profile is for. */}
+        {shows("wall") && (data.wall.length > 0 || isOwn) && (
+          <section aria-label="Wall" {...rise(section++)}>
+            <div className="mb-2 flex items-center gap-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">Wall</h2>
+              {isOwn && (
+                <div className="ml-auto flex items-center gap-2">
+                  <HeaderAction onClick={() => setFinishing(true)}>finished something</HeaderAction>
+                  <HeaderAction onClick={() => setArranging(true)}>arrange</HeaderAction>
+                </div>
+              )}
+            </div>
+            <Wall pieces={data.wall} layout={data.layout} isOwn={isOwn} />
+          </section>
+        )}
+
+        {isOwn && (
+          <>
+            <FinishDialog
+              open={finishing}
+              onClose={() => setFinishing(false)}
+              onFinished={() => setAttempt((n) => n + 1)}
+              defaultCraft="other"
+            />
+            <ArrangeDialog
+              open={arranging}
+              onClose={() => setArranging(false)}
+              layout={data.layout}
+              onSaved={(layout) => setLoaded((prev) => (prev ? { ...prev, layout } : prev))}
+            />
+          </>
+        )}
+
+        {/* How they work, under what they made. */}
+        {shows("practice") && summary ? (
           <div {...rise(section++)}>
             <ActivityCard
               summary={summary}
@@ -404,6 +471,18 @@ export default function UserProfile() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+function HeaderAction({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="ui-press rounded-full border border-[var(--color-border-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--color-text-tertiary)] transition-ui hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+    >
+      {children}
+    </button>
   );
 }
 

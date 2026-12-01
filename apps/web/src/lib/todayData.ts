@@ -353,6 +353,8 @@ export interface PublicProfile {
   avatar: string | null;
   banner: string | null;
   bio: string | null;
+  /** The owner's chosen section order and visibility. Empty means the defaults (lib/wall.ts). */
+  profile_layout: unknown;
 }
 
 /**

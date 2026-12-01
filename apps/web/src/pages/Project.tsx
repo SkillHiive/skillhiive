@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Clock, FolderGit2, TriangleAlert } from "lucide-react";
 import { Text } from "@skillhiive/ui";
 import { useTokens } from "@/theme";
 import { BackLink } from "@/components/ui/BackLink";
+import { Button } from "@/components/ui/Button";
+import { FinishDialog } from "@/components/profile/FinishDialog";
 import { useProfile } from "@/hooks/useProfile";
 import { useProjectCodingTime, useTrackerConnection } from "@/hooks/useTimeTracker";
 import { CodingTimeBadge, LanguageBreakdown, WakatimeConnectCard } from "@/components/CodingTime";
@@ -26,9 +28,11 @@ export default function Project() {
   const { colors, spacing, radii } = useTokens();
   const { profile: me } = useProfile();
 
+  const navigate = useNavigate();
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
   const [shipped, setShipped] = useState<ShippedNote[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   const { coding, refresh: refreshCoding } = useProjectCodingTime(id);
@@ -151,6 +155,20 @@ export default function Project() {
           <Text variant="body" tone="secondary">
             {summary.description}
           </Text>
+        )}
+
+        {/* Saying something is done is the owner's call, and it publishes nothing. */}
+        {isOwner && id && (
+          <div>
+            <Button label="Finished something" variant="secondary" onClick={() => setFinishing(true)} />
+            <FinishDialog
+              open={finishing}
+              onClose={() => setFinishing(false)}
+              projectId={id}
+              projectName={summary.name}
+              onFinished={(pieceId) => navigate(`/piece/${pieceId}`)}
+            />
+          </div>
         )}
 
         {/* Who can see it and which Cue projects feed it: owner only. */}
