@@ -21,6 +21,8 @@ import {
 import { Text, Button } from "@skillhiive/ui";
 import { useTokens } from "@/theme";
 import { useProfile } from "@/hooks/useProfile";
+import { FirstRun } from "@/components/home/FirstRun";
+import { openRoomCount } from "@/lib/landing";
 import { useToday, type TodayTask, ESTIMATE_OPTIONS } from "@/hooks/useToday";
 import { useFocusSession } from "@/hooks/useFocusSession";
 import { Skeleton } from "@/components/ui/States";
@@ -135,6 +137,27 @@ export default function Home() {
   const [clockOffsetMs] = useState(lastClockOffset);
   const next = heroTask(today.tasks, null);
 
+  // Whether they have ever worked here. Null until known, which says nothing either way, so
+  // nothing flashes on screen and then leaves.
+  const [sessionsEver, setSessionsEver] = useState<number | null>(null);
+  useEffect(() => {
+    const id = profile?.id;
+    if (!id) return;
+    let cancelled = false;
+    fetchFocusStats(id).then(
+      (stats) => {
+        if (!cancelled) setSessionsEver(stats?.total_sessions ?? 0);
+      },
+      () => {
+        // A failed read means we say nothing, rather than greeting someone who has been here a year.
+        if (!cancelled) setSessionsEver(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [profile?.id]);
+
   function startFocus() {
     if (!focus.session.active) focus.begin(next?.id ?? null);
     navigate("/focus");
@@ -166,6 +189,13 @@ export default function Home() {
           {today.carryFrom.length > 0 && <CarryCard today={today} />}
 
           <TaskList today={today} />
+
+          {/* Said once, above the button it explains. */}
+          <FirstRun
+            sessions={sessionsEver}
+            tasks={today.tasks.length}
+            openRooms={openRoomCount(rooms.map((r) => ({ room_name: r.room_name, participant_count: r.participant_count })))}
+          />
 
           <StartCard
             focusActive={focus.session.active}

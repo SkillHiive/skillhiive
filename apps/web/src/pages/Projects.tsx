@@ -142,6 +142,7 @@ export default function Projects() {
           <EmptyState
             icon={<FolderGit2 size={22} />}
             title="No projects yet"
+            note="Cue adds them as you work. Or name one yourself."
             action={<Button label="New project" size="sm" variant="secondary" onClick={() => inputRef.current?.focus()} />}
           />
         ) : (

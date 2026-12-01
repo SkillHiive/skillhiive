@@ -20,13 +20,27 @@ export function SkeletonRows({ rows = 3, height = 56 }: { rows?: number; height?
  * Nothing here yet: an icon, one short line, and at most one thing to do.
  * Keep `title` to a few words; it should read at a glance.
  */
-export function EmptyState({ icon, title, action }: { icon: ReactNode; title: string; action?: ReactNode }) {
+export function EmptyState({
+  icon,
+  title,
+  note,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  /** Where the thing that belongs here comes from. One short sentence, or nothing. */
+  note?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="ui-rise flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--color-border-subtle)] px-6 py-8 text-center">
       <span aria-hidden="true" className="text-[var(--color-text-tertiary)]">
         {icon}
       </span>
-      <p className="text-sm font-medium text-[var(--color-text-secondary)]">{title}</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-[var(--color-text-secondary)]">{title}</p>
+        {note && <p className="max-w-[40ch] text-xs text-[var(--color-text-tertiary)]">{note}</p>}
+      </div>
       {action}
     </div>
   );
