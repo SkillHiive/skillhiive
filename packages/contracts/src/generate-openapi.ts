@@ -90,12 +90,12 @@ const schemas = {
 const openApiSpec = {
   openapi: "3.1.0",
   info: {
-    title: "SkillHive API",
+    title: "SkillHiive API",
     version: "1.0.0",
-    description: "SkillHive API contracts generated from Zod schemas",
+    description: "SkillHiive API contracts generated from Zod schemas",
   },
   servers: [
-    { url: "https://api.skillhivelabs.com", description: "Production server" },
+    { url: "https://api.skillhiive.com", description: "Production server" },
     { url: "http://localhost:3000", description: "Development server" },
   ],
   components: {
