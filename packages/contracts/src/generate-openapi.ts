@@ -110,12 +110,14 @@ for (const [name, schema] of Object.entries(schemas)) {
 }
 
 // Write to file.
-// NOTE: this path leaves the repository. From packages/contracts/src, four levels up is the
-// folder *above* the checkout, so the spec lands outside the repo and the workflow's
-// "check for changes" can never see it. Left as it was, because where it is meant to go is the
-// owner's call, and it is the private docs folder either way.
+// Three levels up from packages/contracts/src is the repository root. It used to be four, which
+// is the folder *above* the checkout: the spec landed outside the repository, so the workflow's
+// "check for changes" could never see it, and on a fresh runner there was no such folder to
+// write into at all. The spec is generated from this repository's own schemas, so it belongs in
+// this repository.
 const here = path.dirname(fileURLToPath(import.meta.url));
-const outputPath = path.resolve(here, "../../../../docs/openapi.yaml");
+const outputPath = path.resolve(here, "../../../docs/openapi.yaml");
+fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 
 fs.writeFileSync(outputPath, yaml.dump(openApiSpec, { lineWidth: -1 }));
 
