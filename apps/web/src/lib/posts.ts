@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { withTimeout } from "./load";
+import { MAX_UPLOAD_BYTES, shrinkForUpload } from "./uploadImage";
 import type { PostModel } from "@/components/feed/PostCards";
 
 /** The columns a post card needs, with its author and attachments. */
@@ -68,10 +69,17 @@ export function newPostRows({ userId, caption, projectName }: NewPost) {
 
 /** Uploads a post picture and returns its public URL. Throws on failure. */
 export async function uploadPostImage(file: File): Promise<string> {
+  // Shrink first. A phone photo is several megabytes and the gateway refuses a body over one,
+  // with a refusal that carries no CORS headers, so the browser calls it a CORS error and the
+  // real reason never surfaces.
+  const sized = await shrinkForUpload(file);
+  if (sized.size > MAX_UPLOAD_BYTES) {
+    throw new Error("That picture is too large to send, even shrunk. Try a smaller one.");
+  }
   const fileName = `${Date.now()}.jpg`;
   const { error } = await supabase.storage
     .from("post-images")
-    .upload(fileName, file, { contentType: file.type || "image/jpeg" });
+    .upload(fileName, sized, { contentType: sized.type || "image/jpeg" });
   if (error) throw error;
   return supabase.storage.from("post-images").getPublicUrl(fileName).data.publicUrl;
 }

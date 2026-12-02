@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useConfirm } from "@/lib/confirm";
 import { useToast } from "@/lib/toast";
+import { errorMessage } from "@/lib/errors";
 import { CAPTION_MAX } from "@/lib/posts";
 import { authorHref, authorName, offerLine, shortDate, type PostDetail } from "@/lib/postDetail";
 import { CommentThread } from "./CommentThread";
@@ -311,7 +312,11 @@ export function PostView({ postId, variant, focusComment = false, onClose, onDel
     try {
       await detail.sendComment(body, me);
     } catch (e) {
-      toast("Couldn't send. Try again.", { tone: "error" });
+      // Say what the server said, as posting already does. "Try again" sent people back with
+      // nothing to report, and a reply that keeps failing for a reason nobody can see is worse
+      // than one that fails and names it.
+      const reason = errorMessage(e);
+      toast(reason ? `Couldn't send: ${reason}` : "Couldn't send. Try again.", { tone: "error" });
       throw e;
     }
   }
