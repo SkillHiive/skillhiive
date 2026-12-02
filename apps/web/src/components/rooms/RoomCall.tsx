@@ -115,10 +115,13 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   /** The call is over: forget it, and leave the room page if that's where we are. */
   const onLeave = useCallback(
     (draft?: string) => {
-      onEnded();
+      // Leave the page before letting go of the call. The room's own route shows the pre-join
+      // screen whenever there is no call, and that screen opens the camera as it mounts, so
+      // clearing the call first put the camera back on for as long as the navigation took.
       // Posting what shipped is your own act: the Floor's composer opens with it, nothing more.
       if (draft) navigate("/feed", { state: { draft } });
       else if (fullRef.current) navigate("/rooms");
+      onEnded();
     },
     [navigate, onEnded],
   );
