@@ -69,7 +69,15 @@ const POST_DETAIL_SELECT = `
   post_images:post_images!post_images_post_id_fkey ( url, sort_order )
 `;
 
-const COMMENT_SELECT = `id, body, created_at, user_id, profiles:profiles ( ${AUTHOR_COLUMNS} )`;
+/**
+ * The author is named through the foreign key on `user_id`, not left to be inferred.
+ *
+ * PostgREST works out an embed from the foreign keys between the two tables, and answers 400 when
+ * it cannot settle on one. The posts query above already carries a hint for exactly this embed,
+ * which is the shape of a problem somebody met there and never came back to here. The column is
+ * named rather than the constraint, so it does not depend on what the constraint is called.
+ */
+const COMMENT_SELECT = `id, body, created_at, user_id, profiles:profiles!user_id ( ${AUTHOR_COLUMNS} )`;
 
 type OneOrMany<T> = T | T[] | null | undefined;
 

@@ -198,9 +198,11 @@ describe("PostView", () => {
     expect((box as HTMLTextAreaElement).value).toBe("");
     expect(m.add).toHaveBeenCalledWith("p1", "u1", "Love it");
 
-    fail(new Error("network"));
+    fail(new Error("new row violates row-level security policy"));
     await waitFor(() => expect(screen.queryByText("Love it", { selector: "p" })).toBeNull());
-    expect(await screen.findByText("Couldn't send. Try again.")).toBeTruthy();
+    // Say what the server said. A reply that keeps failing for a reason nobody can see sends
+    // people away with nothing to report.
+    expect(await screen.findByText("Couldn't send: new row violates row-level security policy")).toBeTruthy();
     // The words come back so nothing is lost.
     expect((box as HTMLTextAreaElement).value).toBe("Love it");
   });
