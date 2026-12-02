@@ -159,7 +159,10 @@
 
 .lp-plan-wrap { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px; align-items: center; }
 .lp-plan-wrap.pinned { position: absolute; inset: 0; padding: 200px 40px 36px; opacity: 0; visibility: hidden; }
-.lp-scene.still { padding: 120px 0; border-top: 1px solid var(--lp-line); }
+/* With reduced motion the scene is a still page, so it is only as tall as what is in it. The
+   560vh above is the scroll track the animation is played along; leaving it set here left about
+   4,500 px of empty screen below the section for anyone who asked for less motion. */
+.lp-scene.still { height: auto; padding: 120px 0; border-top: 1px solid var(--lp-line); }
 .lp-scene.still .lp-plan-wrap { margin-top: 48px; }
 .lp-plan { width: 100%; height: auto; max-height: calc(100vh - 260px); overflow: visible; }
 .lp-scene.still .lp-plan { max-height: none; }
