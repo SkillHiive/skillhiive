@@ -3,6 +3,9 @@ import type { User } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { normalizeUsername, ProfileContext, profileErrorMessage, type Profile, type ProfileSaveResult } from "./useProfile";
 
+/** Every column a Profile holds. Kept in one place so an insert can't ask for one the table doesn't have. */
+const PROFILE_COLUMNS = "id, username, avatar, banner, bio, displayname, created_at";
+
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,9 +26,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
       supabase
         .from("profiles")
         .insert({ id: user.id, displayname, ...row })
-        .select(
-          "id, username, avatar, banner, bio, displayname, created_at, followers, following",
-        )
+        .select(PROFILE_COLUMNS)
         .single();
 
     let { data, error } = await insert(username ? { username } : {});
@@ -71,9 +72,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
 
     const { data, error: fetchErr } = await supabase
       .from("profiles")
-      .select(
-        "id, username, avatar, banner, bio, displayname, created_at",
-      )
+      .select(PROFILE_COLUMNS)
       .eq("id", user.id)
       .single();
 
