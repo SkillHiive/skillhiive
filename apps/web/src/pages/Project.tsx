@@ -10,6 +10,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { useProjectCodingTime, useTrackerConnection } from "@/hooks/useTimeTracker";
 import { CodingTimeBadge, LanguageBreakdown, WakatimeConnectCard } from "@/components/CodingTime";
 import { ProjectCueSources } from "@/components/CodingTime/ProjectCueSources";
+import SEO from "@/components/SEO";
+import { projectMeta } from "@/lib/seo";
 import { formatDuration } from "@/lib/timeTracker";
 import {
   fetchProjectSummary,
@@ -86,10 +88,11 @@ export default function Project() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          gap: 12,
-          fontFamily: FONT,
-        }}
-      >
+                  gap: 12,
+        fontFamily: FONT,
+      }}
+    >
+        <SEO meta={{ title: "Project not found — SkillHiive", description: "That project is not here, or it is private.", noIndex: true, noFollow: true }} />
         <Text tone="tertiary">Project not found.</Text>
         <BackLink to="/home" label="Home" />
       </div>
@@ -106,6 +109,7 @@ export default function Project() {
         fontFamily: FONT,
       }}
     >
+      <SEO meta={projectMeta(summary)} />
       <div
         style={{
           maxWidth: 640,

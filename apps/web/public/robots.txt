@@ -2,14 +2,20 @@
 User-agent: *
 Allow: /
 
-# Disallow private/authenticated routes
+# Behind sign-in: nothing here is a public page
 Disallow: /home
 Disallow: /feed
+Disallow: /focus
+Disallow: /rooms
 Disallow: /profile
 Disallow: /notifications
 Disallow: /settings
-Disallow: /rooms/
 Disallow: /post/
+Disallow: /login
+Disallow: /reset-password
+Disallow: /link
 
-# Sitemap
-Sitemap: https://skillhiive.com/sitemap.xml
+# The Projects list is the owner's app page; /projects/<id> is a public project
+Disallow: /projects$
+
+Sitemap: https://space.skillhiive.com/sitemap.xml

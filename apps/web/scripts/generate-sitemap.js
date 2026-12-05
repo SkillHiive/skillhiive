@@ -1,16 +1,23 @@
 import fs from "fs";
 import path from "path";
 
-const SITE_URL = "https://skillhiive.com";
+/**
+ * The sitemap and robots.txt, written at build time.
+ *
+ * Only pages that are public and worth indexing are listed. The app's own surfaces (Today, the
+ * Feed, rooms, settings) are disallowed and marked noindex by the client as well, so the two
+ * never disagree. Profiles and pieces are public but cannot be enumerated without a database
+ * query at build time, so they are left to be discovered through links.
+ */
+/** The app's own host. www is the Astro marketing site, with its own sitemap. */
+const SITE_URL = (process.env.VITE_SITE_URL || "https://space.skillhiive.com").replace(/\/+$/, "");
 
 const staticRoutes = [
   { path: "/", changefreq: "weekly", priority: 1.0 },
-  { path: "/login", changefreq: "monthly", priority: 0.3 },
-  { path: "/register", changefreq: "monthly", priority: 0.5 },
-  { path: "/learn", changefreq: "daily", priority: 0.8 },
+  { path: "/register", changefreq: "monthly", priority: 0.7 },
+  { path: "/terms", changefreq: "yearly", priority: 0.2 },
+  { path: "/privacy", changefreq: "yearly", priority: 0.2 },
 ];
-
-const dynamicRoutes = [];
 
 const lastmod = new Date().toISOString().split("T")[0];
 
@@ -25,8 +32,7 @@ function generateSitemap() {
   });
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.join("\n")}
 </urlset>`;
 
@@ -44,16 +50,22 @@ function generateRobots() {
 User-agent: *
 Allow: /
 
-# Disallow private/authenticated routes
+# Behind sign-in: nothing here is a public page
 Disallow: /home
 Disallow: /feed
+Disallow: /focus
+Disallow: /rooms
 Disallow: /profile
 Disallow: /notifications
 Disallow: /settings
-Disallow: /rooms/
 Disallow: /post/
+Disallow: /login
+Disallow: /reset-password
+Disallow: /link
 
-# Sitemap
+# The Projects list is the owner's app page; /projects/<id> is a public project
+Disallow: /projects$
+
 Sitemap: ${SITE_URL}/sitemap.xml
 `;
 

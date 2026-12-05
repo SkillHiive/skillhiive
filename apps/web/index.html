@@ -3,9 +3,67 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="/logo.webp" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkillHiive</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+  <title>SkillHiive — a place to work</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="application-name" content="SkillHiive" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+  <!--
+    Two audiences, two layers.
+
+    Google runs JavaScript, so the title, description, robots, canonical and structured data are
+    owned by the page's <SEO> (components/SEO.tsx) and are deliberately absent here: a static
+    description would shadow the page's own, and a static "index" would beat a page's noindex.
+
+    Slack, Discord, X and friends do not run JavaScript, so they only ever see this shell. They
+    get the site card below — the real page card needs server-rendered HTML.
+  -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SkillHiive" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="SkillHiive — a place to work" />
+  <meta property="og:description"
+    content="Real people, real work. Meet builders around the work they finish, work beside them in live rooms, and keep your work moving while you sleep." />
+  <meta property="og:image" content="https://space.skillhiive.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SkillHiive — a place to work" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@skillhiive" />
+  <meta name="twitter:title" content="SkillHiive — a place to work" />
+  <meta name="twitter:description"
+    content="Real people, real work. Meet builders around the work they finish, work beside them in live rooms, and keep your work moving while you sleep." />
+  <meta name="twitter:image" content="https://space.skillhiive.com/og-image.png" />
+  <meta name="twitter:image:alt" content="SkillHiive — a place to work" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "name": "SkillHiive",
+          "url": "https://space.skillhiive.com",
+          "logo": "https://space.skillhiive.com/logo-512.png",
+          "sameAs": ["https://github.com/SkillHiive", "https://twitter.com/skillhiive"],
+          "description": "A place to work. Builders meet real people, work beside them, and keep their work moving while they sleep."
+        },
+        {
+          "@type": "WebSite",
+          "name": "SkillHiive",
+          "url": "https://space.skillhiive.com",
+          "description": "Real people, real work. No algorithm, no ads, no trackers."
+        }
+      ]
+    }
+  </script>
 </head>
 
 <body>

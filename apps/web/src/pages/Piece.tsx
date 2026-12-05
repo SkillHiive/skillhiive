@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/States";
 import { Text } from "@/components/ui/Text";
+import SEO from "@/components/SEO";
+import { pieceMeta } from "@/lib/seo";
 import { useConfirm } from "@/lib/confirm";
 import { useToast } from "@/lib/toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -54,7 +56,14 @@ export default function Piece() {
     };
   }, [pieceId, attempt]);
 
-  if (error) return <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (error) {
+    return (
+      <>
+        <SEO meta={{ title: "A piece — SkillHiive", description: "This piece is not available.", noIndex: true, noFollow: true }} />
+        <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />
+      </>
+    );
+  }
 
   if (!piece) {
     return (
@@ -103,6 +112,7 @@ export default function Piece() {
 
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: `0 ${spacing.base}px`, paddingBottom: 160 }}>
+      <SEO meta={pieceMeta(piece)} />
       <BackLink to="/home" label="Home" />
 
       <div style={{ height: 3, background: colors.craft[piece.craft], borderRadius: 999, marginBottom: spacing.lg }} aria-hidden="true" />

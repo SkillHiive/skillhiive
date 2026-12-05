@@ -12,6 +12,8 @@ import { useProfile } from "@/hooks/useProfile";
 import { useConfirm } from "@/lib/confirm";
 import { useToast } from "@/lib/toast";
 import { errorMessage } from "@/lib/errors";
+import SEO from "@/components/SEO";
+import { postMeta } from "@/lib/seo";
 import { CAPTION_MAX } from "@/lib/posts";
 import { authorHref, authorName, offerLine, shortDate, type PostDetail } from "@/lib/postDetail";
 import { CommentThread } from "./CommentThread";
@@ -364,6 +366,7 @@ export function PostView({ postId, variant, focusComment = false, onClose, onDel
 
   return (
     <article className="ui-page" aria-label={`Post by ${authorName(post.author)}`}>
+      <SEO meta={postMeta(post)} />
       {top}
       <AuthorRow post={post} />
 

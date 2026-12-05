@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { Routes, Route, useParams, Navigate, useLocation, useNavigationType, type Location } from "react-router";
+import { Routes, Route, Navigate, useLocation, useNavigationType, type Location } from "react-router";
 import "./Layout.css";
 import Nav from "./components/Nav";
 import PageFallback from "./components/PageFallback";
@@ -97,7 +97,7 @@ function AppRoutes({ background }: { background: Location | null }) {
           path="/reset-password"
           element={
             <>
-              <SEO customMeta={{ title: "Choose a new password — SkillHiive", noIndex: true }} />
+              <SEO meta={{ title: "Choose a new password — SkillHiive", noIndex: true }} />
               <ResetPassword />
             </>
           }
@@ -115,7 +115,7 @@ function AppRoutes({ background }: { background: Location | null }) {
           path="/focus"
           element={
             <AuthGate require="auth">
-              <SEO customMeta={{ title: "Focus — SkillHiive", noIndex: true }} />
+              <SEO meta={{ title: "Focus — SkillHiive", noIndex: true }} />
               <Focus />
             </AuthGate>
           }
@@ -124,7 +124,7 @@ function AppRoutes({ background }: { background: Location | null }) {
           path="/projects"
           element={
             <AuthGate require="auth">
-              <SEO customMeta={{ title: "Projects — SkillHiive", noIndex: true }} />
+              <SEO meta={{ title: "Projects — SkillHiive", noIndex: true }} />
               <Projects />
             </AuthGate>
           }
@@ -168,36 +168,21 @@ function AppRoutes({ background }: { background: Location | null }) {
         />
         <Route
           path="/p/:username"
-          element={
-            <>
-              <SEO />
-              <UserProfile />
-            </>
-          }
+          element={<UserProfile />}
         />
         <Route
           path="/piece/:pieceId"
-          element={
-            <>
-              <SEO />
-              <Piece />
-            </>
-          }
+          element={<Piece />}
         />
         <Route
           path="/projects/:id"
-          element={
-            <>
-              <SEO />
-              <Project />
-            </>
-          }
+          element={<Project />}
         />
         <Route
           path="/post/:postId"
           element={
             <AuthGate require="auth">
-              <PostWithSEO />
+              <Post />
             </AuthGate>
           }
         />
@@ -255,7 +240,7 @@ function AppRoutes({ background }: { background: Location | null }) {
               path="/post/:postId"
               element={
                 <AuthGate require="auth">
-                  <PostSheetWithSEO />
+                  <PostSheet />
                 </AuthGate>
               }
             />
@@ -302,22 +287,3 @@ function OwnProfile() {
   return <Navigate to="/settings/profile" replace />;
 }
 
-function PostWithSEO() {
-  const params = useParams<{ postId: string }>();
-  return (
-    <>
-      <SEO dynamicParams={{ id: params.postId ?? "" }} />
-      <Post />
-    </>
-  );
-}
-
-function PostSheetWithSEO() {
-  const params = useParams<{ postId: string }>();
-  return (
-    <>
-      <SEO dynamicParams={{ id: params.postId ?? "" }} />
-      <PostSheet />
-    </>
-  );
-}

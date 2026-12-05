@@ -10,6 +10,8 @@ import { FinishDialog } from "@/components/profile/FinishDialog";
 import { EditableImage } from "@/components/profile/EditableImage";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState, Skeleton } from "@/components/ui/States";
+import SEO from "@/components/SEO";
+import { profileMeta } from "@/lib/seo";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { countAllies } from "@/lib/allies";
@@ -183,6 +185,14 @@ export default function UserProfile() {
           textAlign: "center",
         }}
       >
+        <SEO
+          meta={{
+            title: `@${username} — not found — SkillHiive`,
+            description: `Nobody on SkillHiive goes by @${username}.`,
+            noIndex: true,
+            noFollow: true,
+          }}
+        />
         <Text tone="secondary" style={{ overflowWrap: "anywhere" }}>
           Nobody here goes by @{username}.
         </Text>
@@ -220,6 +230,7 @@ export default function UserProfile() {
         overflowX: "clip",
       }}
     >
+      <SEO meta={profileMeta(profile)} />
       <div
         style={{
           maxWidth: 640,

@@ -33,7 +33,8 @@ export default function ProfileById() {
 
   return (
     <>
-      <SEO dynamicParams={{ id }} />
+      {/* A legacy address for someone without a username yet: not a page of its own. */}
+      <SEO meta={{ title: "A profile — SkillHiive", description: "A builder on SkillHiive.", noIndex: true, noFollow: true }} />
       <PublicProfile />
     </>
   );
