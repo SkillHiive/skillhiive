@@ -52,7 +52,7 @@ export default function RoomRoute() {
       count={listed?.participant_count ?? null}
       sessionStartedAt={listed?.session_started_at ?? null}
       clockOffsetMs={lastClockOffset()}
-      onJoin={(withCam, frontCam) => call.start({ roomName: slug, withCam, frontCam, task })}
+      onJoin={(choice) => call.start({ roomName: slug, ...choice, task })}
     />
   );
 }

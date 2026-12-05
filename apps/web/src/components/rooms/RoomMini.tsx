@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { isTrackReference, useTracks, VideoTrack } from "@livekit/components-react";
 import { Track } from "livekit-client";
-import { LogOut, Maximize2, Mic, MicOff, PictureInPicture2, Video, VideoOff } from "lucide-react";
+import { LogOut, Maximize2, Mic, MicOff, Video, VideoOff } from "lucide-react";
 import { useTokens } from "@/theme";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAvatars } from "@/hooks/useAvatars";
@@ -27,8 +27,6 @@ export interface RoomMiniProps {
   onCam: () => void;
   onExpand: () => void;
   onLeave: () => void;
-  /** Present when this browser can pop the room out into its own window. */
-  onPopOut?: () => void;
 }
 
 /**
@@ -48,7 +46,6 @@ export function RoomMini({
   onCam,
   onExpand,
   onLeave,
-  onPopOut,
 }: RoomMiniProps) {
   const { colors, radii } = useTokens();
   const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
@@ -198,11 +195,6 @@ export function RoomMini({
             gap: 6,
           }}
         >
-          {onPopOut && (
-            <button type="button" aria-label="Pop out" title="Pop out" className="ui-press" onClick={onPopOut} style={iconBtn(false)}>
-              <PictureInPicture2 size={16} />
-            </button>
-          )}
           <button type="button" aria-label="Back to the room" title="Back to the room" className="ui-press" onClick={onExpand} style={iconBtn(false)}>
             <Maximize2 size={16} />
           </button>

@@ -35,7 +35,8 @@ import {
   type CubicleMessage,
 } from "@/lib/room";
 import { ConferenceView } from "./RoomTiles";
-import { ControlBar, PeopleSheet, RoomClock, type OutputDevice } from "./RoomChrome";
+import { ControlBar, PeopleSheet, RoomClock } from "./RoomChrome";
+import { useDevices } from "@/hooks/useMediaDevices";
 import { CubicleOverlay } from "./CubicleOverlay";
 import { LeaveSheet, type LeaveDraft } from "./LeaveSheet";
 import { RoomMini } from "./RoomMini";
@@ -68,40 +69,15 @@ function refusalMessage(status: number): string {
   return "This room name doesn't work. Open a new room.";
 }
 
-/** Speakers this browser can switch between. Empty where the browser can't pick an output. */
-function useAudioOutputs() {
-  const [devices, setDevices] = useState<OutputDevice[]>([]);
-  const [activeId, setActiveId] = useState("default");
-
-  useEffect(() => {
-    const md = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
-    const canPick = typeof HTMLMediaElement !== "undefined" && "setSinkId" in HTMLMediaElement.prototype;
-    if (!md?.enumerateDevices || !canPick) return;
-    const load = () =>
-      md
-        .enumerateDevices()
-        .then((all) =>
-          setDevices(
-            all
-              .filter((d) => d.kind === "audiooutput" && d.deviceId)
-              .map((d, i) => ({ id: d.deviceId, name: d.label || `Speaker ${i + 1}` })),
-          ),
-        )
-        .catch(() => {});
-    void load();
-    md.addEventListener?.("devicechange", load);
-    return () => md.removeEventListener?.("devicechange", load);
-  }, []);
-
-  return { devices, activeId, setActiveId };
-}
-
 /**
  * One live room, mounted above the routes so it keeps running while you use the rest of the app.
  * On its own page it fills the screen; elsewhere it floats; with the tab hidden it pops out.
  */
 export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnded: () => void }) {
   const { roomName, withCam: joinWithCam, frontCam: joinWithFrontCam } = request;
+  // Chosen at the door, and changeable from the control bar while the call runs.
+  const startMicDeviceId = request.micDeviceId ?? null;
+  const startCamDeviceId = request.camDeviceId ?? null;
   const taskText = request.task?.text ?? null;
   const { profile } = useProfile();
   const navigate = useNavigate();
@@ -136,8 +112,15 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [micEnabled, setMicEnabled] = useState(false);
   const [camEnabled, setCamEnabled] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
   const [isFrontCam, setIsFrontCam] = useState(true);
   const [canFlip, setCanFlip] = useState(false);
+  const [micDeviceId, setMicDeviceId] = useState<string | null>(startMicDeviceId);
+  const [camDeviceId, setCamDeviceId] = useState<string | null>(startCamDeviceId);
+  const [activeOutputId, setActiveOutputId] = useState("default");
+  const mics = useDevices("audioinput");
+  const cams = useDevices("videoinput");
+  const speakers = useDevices("audiooutput");
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [pinnedIdentity, setPinnedIdentity] = useState<string | null>(null);
   const [cubicle, setCubicle] = useState<CubicleState>({ status: "idle" });
@@ -157,6 +140,12 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   const connectedRef = useRef(false);
   const micEnabledRef = useRef(false);
   const camEnabledRef = useRef(false);
+  const micDeviceIdRef = useRef<string | null>(startMicDeviceId);
+  const camDeviceIdRef = useRef<string | null>(startCamDeviceId);
+  useEffect(() => {
+    micDeviceIdRef.current = micDeviceId;
+    camDeviceIdRef.current = camDeviceId;
+  });
   const syncRef = useRef<(() => void) | null>(null);
   const roomRef = useRef<Room | null>(null);
   const cubicleRoomRef = useRef<Room | null>(null);
@@ -187,7 +176,6 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   const { rooms, loading: roomsLoading } = useActiveRooms(roomFull);
   const listed = rooms.find((r) => r.room_name === roomName) ?? null;
   const seatOpen = roomFull && !roomsLoading && (!listed || listed.participant_count < ROOM_CAP);
-  const outputs = useAudioOutputs();
 
   // ── Focus time ─────────────────────────────────────────────────────────────
   // Counted from when we connected (or last saved) to now, on the room's clock: focus only.
@@ -504,6 +492,10 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
     try {
       await roomRef.current?.localParticipant.setMicrophoneEnabled(false);
       await roomRef.current?.localParticipant.setCameraEnabled(false);
+      // A cubicle is private: what you were showing the room does not follow you in, and the
+      // browser cannot be asked for a screen again without a fresh tap on the button.
+      await roomRef.current?.localParticipant.setScreenShareEnabled(false);
+      setScreenSharing(false);
       if (cubicleJoinCancelledRef.current) {
         await roomRef.current?.localParticipant.setMicrophoneEnabled(micEnabledRef.current);
         await roomRef.current?.localParticipant.setCameraEnabled(camEnabledRef.current);
@@ -672,6 +664,8 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
       camEnabledRef.current = rm.localParticipant.isCameraEnabled;
       setMicEnabled(micEnabledRef.current);
       setCamEnabled(camEnabledRef.current);
+      // It also catches the browser's own "Stop sharing" bar, which publishes nothing to us.
+      setScreenSharing(rm.localParticipant.isScreenShareEnabled);
     };
     syncRef.current = sync;
 
@@ -683,8 +677,21 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
     r.on(RoomEvent.LocalTrackUnpublished, sync);
     r.on(RoomEvent.TrackSubscribed, sync);
     r.on(RoomEvent.TrackUnsubscribed, sync);
+    // Someone else starting or stopping a screen share changes who is on the stage.
+    r.on(RoomEvent.TrackPublished, sync);
+    r.on(RoomEvent.TrackUnpublished, sync);
 
     const lp = r.localParticipant;
+    // A new room object after a reconnect: nothing of ours is published into it yet.
+    setScreenSharing(lp.isScreenShareEnabled);
+    // Start on the microphone they picked at the door, not whatever the system default is.
+    if (micDeviceIdRef.current) {
+      try {
+        await r.switchActiveDevice("audioinput", micDeviceIdRef.current);
+      } catch {
+        // Gone since they picked it; the browser's default carries the call.
+      }
+    }
     try {
       await lp.setMicrophoneEnabled(false);
     } catch {
@@ -699,7 +706,12 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
       let camOk = false;
       for (let i = 0; i < 2 && !camOk; i++) {
         try {
-          await lp.setCameraEnabled(true, { facingMode: joinWithFrontCam ? "user" : "environment" });
+          await lp.setCameraEnabled(
+            true,
+            camDeviceIdRef.current
+              ? { deviceId: camDeviceIdRef.current }
+              : { facingMode: joinWithFrontCam ? "user" : "environment" },
+          );
           camOk = true;
           setIsFrontCam(joinWithFrontCam);
         } catch {
@@ -777,6 +789,8 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
       const pub = lp.getTrackPublication(Track.Source.Camera);
       if (pub?.track) await lp.unpublishTrack(pub.track);
       await lp.setCameraEnabled(true, { facingMode: nextFront ? "user" : "environment" });
+      // Flip means the other side of the device in use, so a camera picked by name gives way.
+      setCamDeviceId(null);
       setIsFrontCam(nextFront);
       camEnabledRef.current = lp.isCameraEnabled;
       setCamEnabled(lp.isCameraEnabled);
@@ -785,10 +799,53 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
     }
   }
 
+  /**
+   * Share this screen, or stop sharing it.
+   *
+   * The browser's picker is the only place a screen can be chosen, so this has to run inside the
+   * click. Dismissing the picker rejects, and that leaves the room exactly as it was.
+   */
+  async function toggleScreenShare() {
+    const lp = roomRef.current?.localParticipant;
+    if (!lp || cubicleRef.current.status === "active") return;
+    try {
+      await lp.setScreenShareEnabled(!lp.isScreenShareEnabled);
+    } catch {
+      // No screen picked, or this browser refused: nothing to report, nothing changed.
+    }
+    setScreenSharing(lp.isScreenShareEnabled);
+  }
+
+  async function selectMic(id: string) {
+    const r = roomRef.current;
+    if (!r) return;
+    try {
+      // With the mic live this republishes it on the new device; muted, it just remembers it.
+      await r.switchActiveDevice("audioinput", id);
+      setMicDeviceId(id);
+    } catch {
+      setNotice("Couldn't switch the microphone.");
+    }
+  }
+
+  async function selectCam(id: string) {
+    const r = roomRef.current;
+    if (!r) return;
+    try {
+      // With the camera live this republishes it on the new device; off, it just remembers it.
+      await r.switchActiveDevice("videoinput", id);
+      setCamDeviceId(id);
+      camEnabledRef.current = r.localParticipant.isCameraEnabled;
+      setCamEnabled(camEnabledRef.current);
+    } catch {
+      setNotice("Couldn't switch the camera.");
+    }
+  }
+
   async function selectOutput(id: string) {
     try {
       await roomRef.current?.switchActiveDevice("audiooutput", id);
-      outputs.setActiveId(id);
+      setActiveOutputId(id);
     } catch {
       setNotice("Couldn't switch the speaker.");
     }
@@ -830,6 +887,8 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
       r.off(RoomEvent.LocalTrackUnpublished, sync);
       r.off(RoomEvent.TrackSubscribed, sync);
       r.off(RoomEvent.TrackUnsubscribed, sync);
+      r.off(RoomEvent.TrackPublished, sync);
+      r.off(RoomEvent.TrackUnpublished, sync);
       syncRef.current = null;
     }
     await r?.disconnect();
@@ -1037,6 +1096,8 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
   }
 
   const inCubicle = cubicle.status === "active";
+  // Somebody's screen is on the stage; a pinned face chip would have nothing to unpin.
+  const screenLive = participants.some((p) => p.isScreenShareEnabled);
 
   return (
     <>
@@ -1089,7 +1150,6 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
             onCam={() => void toggleCam()}
             onExpand={expand}
             onLeave={leaveNow}
-            onPopOut={pip.supported ? () => void pip.open() : undefined}
           />
         )}
 
@@ -1168,7 +1228,7 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
               <ChevronDown size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{roomName}</span>
             </button>
-            {pinnedIdentity && (
+            {pinnedIdentity && !screenLive && (
               <button
                 type="button"
                 className="ui-press"
@@ -1196,7 +1256,7 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
             )}
           </header>
 
-          <RoomClock phase={phaseState} compact={phaseState.phase !== "focus" || pinnedIdentity !== null} />
+          <RoomClock phase={phaseState} compact={phaseState.phase !== "focus" || pinnedIdentity !== null || screenLive} />
 
           <div style={{ flex: 1, minHeight: 0, padding: `0 ${spacing.md}px` }}>
             <ConferenceView
@@ -1213,17 +1273,25 @@ export function RoomCall({ request, onEnded }: { request: RoomCallRequest; onEnd
             camEnabled={camEnabled}
             micOpen={phaseState.micAllowed}
             locked={inCubicle}
-            canFlip={canFlip}
-            outputs={outputs.devices}
-            activeOutputId={outputs.activeId}
+            canFlip={canFlip && camDeviceId === null}
+            screenSharing={screenSharing}
+            mics={mics.devices}
+            cams={cams.devices}
+            activeMicId={micDeviceId ?? "default"}
+            activeCamId={camDeviceId ?? "default"}
+            outputs={speakers.devices}
+            activeOutputId={activeOutputId}
             count={participants.length}
             onMic={() => void toggleMic()}
             onCam={() => void toggleCam()}
             onFlip={() => void flipCamera()}
+            onScreenShare={() => void toggleScreenShare()}
+            onMicDevice={(id) => void selectMic(id)}
+            onCamDevice={(id) => void selectCam(id)}
+            revealMic={() => void mics.reveal()}
             onOutput={(id) => void selectOutput(id)}
             onPeople={() => setPeopleOpen(true)}
             onLeave={requestLeave}
-            onPopOut={pip.supported && !pip.pipWindow ? () => void pip.open() : undefined}
           />
 
           {connectionLost && (

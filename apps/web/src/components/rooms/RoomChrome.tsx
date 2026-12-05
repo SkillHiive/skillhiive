@@ -1,9 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Participant } from "livekit-client";
-import { Check, Hexagon, LogOut, Mic, MicOff, PictureInPicture2, SwitchCamera, Users, Video, VideoOff, Volume2 } from "lucide-react";
+import {
+  ChevronUp,
+  Hexagon,
+  LogOut,
+  Mic,
+  MicOff,
+  ScreenShare,
+  ScreenShareOff,
+  SwitchCamera,
+  Users,
+  Video,
+  VideoOff,
+  Volume2,
+} from "lucide-react";
 import { useTokens } from "@/theme";
+import type { DeviceOption } from "@/hooks/useMediaDevices";
+import { DeviceMenu } from "./DeviceMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAvatars } from "@/hooks/useAvatars";
 import { useEscape } from "@/hooks/useEscape";
@@ -11,6 +26,10 @@ import type { PhaseState } from "@/hooks/sessionPhase";
 import { clockLabel, MONO } from "@/lib/room";
 import { PhaseRing } from "./PhaseRing";
 import { SpeakingBars } from "./RoomTiles";
+
+/** A screen share needs a screen to pick; a phone or an old browser has none to offer. */
+const CAN_SHARE_SCREEN =
+  typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
 
 /**
  * The 50/10 clock. During focus it is the biggest thing in the room; at the break it steps
@@ -89,28 +108,31 @@ export function RoomClock({ phase, compact }: { phase: PhaseState; compact: bool
   );
 }
 
-export interface OutputDevice {
-  id: string;
-  name: string;
-}
-
-/** One rounded pill: mic, camera, the extras this device has, people and leave. */
+/** One rounded pill: mic, camera, sharing, the extras this device has, people and leave. */
 export function ControlBar({
   micEnabled,
   camEnabled,
   micOpen,
   locked,
   canFlip,
+  screenSharing,
+  mics,
+  cams,
+  activeMicId,
+  activeCamId,
   outputs,
   activeOutputId,
   count,
   onMic,
   onCam,
   onFlip,
+  onScreenShare,
+  onMicDevice,
+  onCamDevice,
+  revealMic,
   onOutput,
   onPeople,
   onLeave,
-  onPopOut,
 }: {
   micEnabled: boolean;
   camEnabled: boolean;
@@ -119,20 +141,32 @@ export function ControlBar({
   /** In a cubicle: the room's mic and camera wait until it ends. */
   locked: boolean;
   canFlip: boolean;
-  outputs: OutputDevice[];
+  /** Our screen is on the stage of everyone's view. */
+  screenSharing: boolean;
+  /** The microphones and cameras this browser offers, for the drop-ups. */
+  mics: DeviceOption[];
+  cams: DeviceOption[];
+  activeMicId: string;
+  activeCamId: string;
+  outputs: DeviceOption[];
   activeOutputId: string;
   count: number;
   onMic: () => void;
   onCam: () => void;
   onFlip: () => void;
+  onScreenShare: () => void;
+  onMicDevice: (id: string) => void;
+  onCamDevice: (id: string) => void;
+  /** Ask for the mic once, so its devices come back with their real names. */
+  revealMic: () => void;
   onOutput: (id: string) => void;
   onPeople: () => void;
   onLeave: () => void;
-  /** Present when this browser can put the room in its own always-on-top window. */
-  onPopOut?: () => void;
 }) {
   const { colors, radii } = useTokens();
-  const [outputOpen, setOutputOpen] = useState(false);
+  const [menu, setMenu] = useState<"mic" | "cam" | "speaker" | null>(null);
+  const close = () => setMenu(null);
+  const toggle = (which: "mic" | "cam" | "speaker") => setMenu((open) => (open === which ? null : which));
 
   const btn = (active: boolean, dim = false): React.CSSProperties => ({
     width: 48,
@@ -146,6 +180,23 @@ export function ControlBar({
     cursor: "pointer",
     flexShrink: 0,
   });
+
+  // The small arrow beside a button: it opens the device list, the button itself turns it on or off.
+  const chevron = (open: boolean): React.CSSProperties => ({
+    width: 26,
+    height: 44,
+    display: "grid",
+    placeItems: "center",
+    padding: 0,
+    border: "none",
+    borderRadius: radii.pill,
+    background: open ? colors.surface.sunken : "transparent",
+    color: open ? colors.text.primary : colors.text.tertiary,
+    cursor: "pointer",
+    flexShrink: 0,
+  });
+
+  const group: React.CSSProperties = { display: "flex", alignItems: "center", flexShrink: 0 };
 
   return (
     <div style={{ display: "flex", justifyContent: "center", padding: "10px 12px calc(12px + env(safe-area-inset-bottom))" }}>
@@ -166,47 +217,99 @@ export function ControlBar({
           overflowX: "auto",
         }}
       >
-        <button
-          type="button"
-          className="ui-press"
-          onClick={onMic}
-          aria-label={micEnabled ? "Mute" : micOpen ? "Unmute" : "Mic opens at the break"}
-          aria-pressed={micEnabled}
-          style={{ ...btn(micEnabled, !micOpen || locked), opacity: !micOpen || locked ? 0.55 : 1 }}
-        >
-          {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
-        </button>
-        <button
-          type="button"
-          className="ui-press"
-          onClick={onCam}
-          disabled={locked}
-          aria-label={camEnabled ? "Turn camera off" : "Turn camera on"}
-          aria-pressed={camEnabled}
-          style={{ ...btn(camEnabled, locked), opacity: locked ? 0.55 : 1 }}
-        >
-          {camEnabled ? <Video size={20} /> : <VideoOff size={20} />}
-        </button>
+        <div role="group" aria-label="Microphone" style={group}>
+          <button
+            type="button"
+            className="ui-press"
+            onClick={onMic}
+            aria-label={micEnabled ? "Mute" : micOpen ? "Unmute" : "Mic opens at the break"}
+            aria-pressed={micEnabled}
+            style={{ ...btn(micEnabled, !micOpen || locked), opacity: !micOpen || locked ? 0.55 : 1 }}
+          >
+            {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+          </button>
+          <button
+            type="button"
+            className="ui-press"
+            onClick={() => toggle("mic")}
+            disabled={locked}
+            aria-label="Choose microphone"
+            aria-haspopup="menu"
+            aria-expanded={menu === "mic"}
+            style={{ ...chevron(menu === "mic"), opacity: locked ? 0.55 : 1 }}
+          >
+            <ChevronUp size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div role="group" aria-label="Camera" style={group}>
+          <button
+            type="button"
+            className="ui-press"
+            onClick={onCam}
+            disabled={locked}
+            aria-label={camEnabled ? "Turn camera off" : "Turn camera on"}
+            aria-pressed={camEnabled}
+            style={{ ...btn(camEnabled, locked), opacity: locked ? 0.55 : 1 }}
+          >
+            {camEnabled ? <Video size={20} /> : <VideoOff size={20} />}
+          </button>
+          <button
+            type="button"
+            className="ui-press"
+            onClick={() => toggle("cam")}
+            disabled={locked}
+            aria-label="Choose camera"
+            aria-haspopup="menu"
+            aria-expanded={menu === "cam"}
+            style={{ ...chevron(menu === "cam"), opacity: locked ? 0.55 : 1 }}
+          >
+            <ChevronUp size={14} aria-hidden="true" />
+          </button>
+        </div>
         {canFlip && camEnabled && !locked && (
           <button type="button" className="ui-press" onClick={onFlip} aria-label="Switch camera" style={btn(false)}>
             <SwitchCamera size={20} />
+          </button>
+        )}
+        {CAN_SHARE_SCREEN && (
+          // Named, not just drawn: a monitor-with-an-arrow beside three other rectangles was
+          // the one control people could not tell apart. The word carries it, the icon supports it.
+          <button
+            type="button"
+            className="ui-press"
+            onClick={onScreenShare}
+            disabled={locked}
+            aria-label={screenSharing ? "Stop sharing your screen" : "Share your screen"}
+            aria-pressed={screenSharing}
+            title={screenSharing ? "Stop sharing" : "Share screen"}
+            style={{
+              ...btn(screenSharing, locked),
+              width: "auto",
+              padding: "0 14px",
+              gap: 7,
+              display: "flex",
+              alignItems: "center",
+              opacity: locked ? 0.55 : 1,
+              fontSize: 14,
+              fontWeight: 700,
+              fontFamily: "inherit",
+            }}
+          >
+            {screenSharing ? <ScreenShareOff size={18} /> : <ScreenShare size={18} />}
+            {screenSharing ? "Sharing" : "Share"}
           </button>
         )}
         {outputs.length > 1 && (
           <button
             type="button"
             className="ui-press"
-            onClick={() => setOutputOpen((v) => !v)}
+            onClick={() => toggle("speaker")}
             aria-label="Speaker"
-            aria-expanded={outputOpen}
+            aria-haspopup="menu"
+            aria-expanded={menu === "speaker"}
             style={btn(false)}
           >
             <Volume2 size={20} />
-          </button>
-        )}
-        {onPopOut && (
-          <button type="button" className="ui-press" onClick={onPopOut} aria-label="Pop out" title="Pop out" style={btn(false)}>
-            <PictureInPicture2 size={20} />
           </button>
         )}
         <button
@@ -242,96 +345,43 @@ export function ControlBar({
           Leave
         </button>
       </div>
-      {outputOpen && (
-        <OutputMenu
-          outputs={outputs}
+      {menu === "mic" && (
+        <DeviceMenu
+          label="Microphone"
+          devices={mics}
+          activeId={activeMicId}
+          reveal={revealMic}
+          onPick={(id) => {
+            onMicDevice(id);
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {menu === "cam" && (
+        <DeviceMenu
+          label="Camera"
+          devices={cams}
+          activeId={activeCamId}
+          onPick={(id) => {
+            onCamDevice(id);
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {menu === "speaker" && (
+        <DeviceMenu
+          label="Speaker"
+          devices={outputs}
           activeId={activeOutputId}
           onPick={(id) => {
             onOutput(id);
-            setOutputOpen(false);
+            close();
           }}
-          onClose={() => setOutputOpen(false)}
+          onClose={close}
         />
       )}
-    </div>
-  );
-}
-
-function OutputMenu({
-  outputs,
-  activeId,
-  onPick,
-  onClose,
-}: {
-  outputs: OutputDevice[];
-  activeId: string;
-  onPick: (id: string) => void;
-  onClose: () => void;
-}) {
-  const { colors, radii } = useTokens();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label="Speaker"
-      className="ui-pop"
-      style={{
-        position: "fixed",
-        bottom: 84,
-        left: "50%",
-        transform: "translateX(-50%)",
-        minWidth: 220,
-        maxWidth: "calc(100vw - 24px)",
-        padding: 6,
-        borderRadius: radii.lg,
-        background: colors.surface.raised,
-        border: `1px solid ${colors.border.strong}`,
-        boxShadow: "0 12px 40px rgba(0,0,0,0.25)",
-        zIndex: 1200,
-      }}
-    >
-      {outputs.map((d) => (
-        <button
-          key={d.id}
-          type="button"
-          role="menuitemradio"
-          aria-checked={d.id === activeId}
-          onClick={() => onPick(d.id)}
-          className="ui-press"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            width: "100%",
-            padding: "10px 12px",
-            border: "none",
-            borderRadius: radii.md,
-            background: "transparent",
-            color: colors.text.primary,
-            fontSize: 13,
-            fontWeight: d.id === activeId ? 700 : 500,
-            textAlign: "left",
-            cursor: "pointer",
-            fontFamily: "inherit",
-          }}
-        >
-          <Check size={14} style={{ opacity: d.id === activeId ? 1 : 0, flexShrink: 0 }} aria-hidden="true" />
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
-        </button>
-      ))}
     </div>
   );
 }

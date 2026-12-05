@@ -48,7 +48,7 @@ describe("PreJoin", () => {
     expect(screen.getByRole("img", { name: "Mic opens at the break" })).toBeTruthy();
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("button", { name: "Join" }));
     // jsdom has no camera, so it joins with the camera off.
-    expect(onJoin).toHaveBeenCalledWith(false, true);
+    expect(onJoin).toHaveBeenCalledWith({ withCam: false, frontCam: true, micDeviceId: null, camDeviceId: null });
   });
 
   it("can't be joined while the room is full", () => {

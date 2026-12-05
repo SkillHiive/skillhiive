@@ -5,6 +5,9 @@ export interface RoomCallRequest {
   roomName: string;
   withCam: boolean;
   frontCam: boolean;
+  /** The mic and camera chosen before joining, or null for the browser's default. */
+  micDeviceId?: string | null;
+  camDeviceId?: string | null;
   /** The task you started the room with on Home: it becomes what shipped when you leave. */
   task?: { text: string } | null;
 }

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { isTrackReference, useTracks, VideoTrack } from "@livekit/components-react";
 import type { TrackReferenceOrPlaceholder } from "@livekit/components-react";
 import { Track } from "livekit-client";
-import { Hexagon, Maximize2, MicOff, Minimize2, MoreHorizontal } from "lucide-react";
+import { Hexagon, Maximize2, MicOff, Minimize2, MoreHorizontal, ScreenShare } from "lucide-react";
 import { useTokens } from "@/theme";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAvatars } from "@/hooks/useAvatars";
@@ -39,6 +39,15 @@ export function ConferenceView({
 }) {
   // Placeholders keep people with the camera off in the grid: that is a normal way to be here.
   const rawTracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
+  // A shared screen is not one of those tiles: it takes the stage, and the people stay in a strip.
+  const screenTracks = useTracks([{ source: Track.Source.ScreenShare, withPlaceholder: false }], {
+    onlySubscribed: false,
+  });
+  const sharingRef = screenTracks.find(
+    (t) => isTrackReference(t) && !!t.publication.track && !t.publication.isMuted,
+  );
+  const screen = sharingRef && isTrackReference(sharingRef) ? sharingRef : null;
+  const { colors, radii } = useTokens();
   const avatars = useAvatars(rawTracks.map((t) => t.participant.identity));
   const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 0, h: 0 });
@@ -97,7 +106,75 @@ export function ConferenceView({
   let body: React.ReactNode = null;
   if (dims.w > 0 && dims.h > 0 && tracks.length > 0) {
     const pinned = pinnedIdentity ? tracks.find((t) => t.participant.identity === pinnedIdentity) : undefined;
-    if (pinned) {
+    if (screen) {
+      // The share is the point of the room while it lasts; everybody stays visible underneath it.
+      const stripH = isMobile ? 84 : 112;
+      body = (
+        <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", gap: GRID_GAP }}>
+          <div
+            style={{
+              position: "relative",
+              flex: 1,
+              minHeight: 0,
+              overflow: "hidden",
+              borderRadius: radii.lg,
+              background: colors.surface.sunken,
+              boxShadow: `inset 0 0 0 1px ${colors.border.subtle}`,
+            }}
+          >
+            {/* Contain, not cover: a slide must not be cropped to fill the room. */}
+            <VideoTrack
+              trackRef={screen}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
+            />
+            <span
+              style={{
+                position: "absolute",
+                left: 10,
+                bottom: 10,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                maxWidth: "calc(100% - 20px)",
+                padding: "4px 10px",
+                borderRadius: radii.pill,
+                background: "rgba(0,0,0,0.5)",
+                backdropFilter: "blur(6px)",
+                color: "#fff",
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              <ScreenShare size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {screen.participant.identity === myIdentity
+                  ? "You're sharing"
+                  : `${screen.participant.identity} is sharing`}
+              </span>
+            </span>
+          </div>
+          <div
+            style={{
+              height: stripH,
+              display: "flex",
+              gap: GRID_GAP,
+              overflowX: "auto",
+              flexShrink: 0,
+              justifyContent: "center",
+            }}
+          >
+            {tracks.map((ref) => (
+              <ParticipantTile
+                key={ref.participant.identity}
+                {...tileProps(ref)}
+                width={(stripH - 8) * TILE_ASPECT * 0.75}
+                height={stripH - 8}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    } else if (pinned) {
       const others = tracks.filter((t) => t !== pinned);
       const stripH = others.length > 0 ? (isMobile ? 92 : 120) : 0;
       const main = computeOptimalGrid(1, dims.w, dims.h - (stripH ? stripH + GRID_GAP : 0));

@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, MicOff, SwitchCamera, Video, VideoOff } from "lucide-react";
+import { ChevronUp, Mic, MicOff, SwitchCamera, Video, VideoOff } from "lucide-react";
 import { Button, Text } from "@skillhiive/ui";
 import { useTokens } from "@/theme";
 import { Avatar } from "@/components/ui/Avatar";
 import { BackLink } from "@/components/ui/BackLink";
 import { PhaseRing } from "@/components/rooms/PhaseRing";
+import { DeviceMenu } from "@/components/rooms/DeviceMenu";
 import { useServerPhase } from "@/hooks/useServerPhase";
+import { useDevices } from "@/hooks/useMediaDevices";
 import { clockLabel, MONO, ROOM_CAP } from "@/lib/room";
+
+/** What the pre-join screen brings into the room: whether the camera starts on, and from where. */
+export interface PreJoinChoice {
+  withCam: boolean;
+  frontCam: boolean;
+  micDeviceId: string | null;
+  camDeviceId: string | null;
+}
 
 interface PreJoinProps {
   roomName: string;
@@ -16,10 +26,10 @@ interface PreJoinProps {
   count: number | null;
   sessionStartedAt: string | null;
   clockOffsetMs: number;
-  onJoin: (withCamera: boolean, isFrontCam: boolean) => void;
+  onJoin: (choice: PreJoinChoice) => void;
 }
 
-/** Before joining: your camera, the room's clock and how full it is. Camera on or off are both fine. */
+/** Before joining: your camera, which devices it comes from, the room's clock and how full it is. */
 export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, clockOffsetMs, onJoin }: PreJoinProps) {
   const { colors, radii, spacing } = useTokens();
   const phase = useServerPhase(sessionStartedAt, clockOffsetMs);
@@ -30,6 +40,11 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [blocked, setBlocked] = useState(!hasCamera);
   const [canFlip, setCanFlip] = useState(false);
+  const [micDeviceId, setMicDeviceId] = useState<string | null>(null);
+  const [camDeviceId, setCamDeviceId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<"mic" | "cam" | null>(null);
+  const { devices: micDevices, reveal: revealMics } = useDevices("audioinput");
+  const { devices: camDevices, refresh: refreshCams } = useDevices("videoinput");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   /**
@@ -48,11 +63,21 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
   }, []);
 
   const startPreview = useCallback(
-    async (facingMode: "user" | "environment") => {
+    async (facingMode: "user" | "environment", deviceId: string | null = null) => {
       stopPreview();
       const wanted = ++wantedRef.current;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode },
+            audio: false,
+          });
+        } catch (e) {
+          // The camera they picked has gone since the list was read; use what the browser offers.
+          if (!deviceId) throw e;
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
+        }
         // They changed their mind while the browser was asking, so let the device go.
         if (wanted !== wantedRef.current) {
           stream.getTracks().forEach((t) => t.stop());
@@ -67,13 +92,14 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
         // Labels and the full device list only show up once a camera has been allowed.
         const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
         setCanFlip(devices.filter((d) => d.kind === "videoinput").length > 1);
+        refreshCams();
         return true;
       } catch {
         setBlocked(true);
         return false;
       }
     },
-    [stopPreview],
+    [stopPreview, refreshCams],
   );
 
   useEffect(() => {
@@ -87,20 +113,34 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
       stopPreview();
       setCamOn(false);
     } else {
-      setCamOn(await startPreview(facing));
+      setCamOn(await startPreview(facing, camDeviceId));
     }
   }
 
   async function flipCamera() {
     const next = facing === "user" ? "environment" : "user";
     setFacing(next);
+    // Flip is the other side of the camera in use, so a camera picked by name gives way.
+    setCamDeviceId(null);
     if (camOn) await startPreview(next);
+  }
+
+  function pickCamera(id: string) {
+    setMenu(null);
+    setCamDeviceId(id);
+    // A camera that is off stays off; the room opens it on this device when it joins.
+    if (camOn) void startPreview(facing, id);
+  }
+
+  function pickMic(id: string) {
+    setMenu(null);
+    setMicDeviceId(id);
   }
 
   function join() {
     // The room opens its own camera; let go of the preview first so the device is free.
     stopPreview();
-    onJoin(camOn, facing === "user");
+    onJoin({ withCam: camOn, frontCam: camDeviceId ? true : facing === "user", micDeviceId, camDeviceId });
   }
 
   const pill: React.CSSProperties = {
@@ -114,6 +154,28 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
     background: colors.surface.primary,
     color: colors.text.primary,
     cursor: "pointer",
+  };
+
+  const arrow: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 26,
+    height: 48,
+    padding: 0,
+    border: "none",
+    background: "transparent",
+    color: colors.text.tertiary,
+    cursor: "pointer",
+  };
+
+  // The menu sits above its button, unlike the control bar's, which sits above the whole bar.
+  // Centred with `translate`, not `transform`, so the entrance animation cannot move it.
+  const dropup: React.CSSProperties = {
+    position: "absolute",
+    bottom: "calc(100% + 8px)",
+    left: "50%",
+    translate: "-50% 0",
   };
 
   return (
@@ -177,7 +239,7 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transform: facing === "user" ? "scaleX(-1)" : "none",
+              transform: facing === "user" && !camDeviceId ? "scaleX(-1)" : "none",
               display: camOn ? "block" : "none",
             }}
           />
@@ -189,32 +251,79 @@ export function PreJoin({ roomName, username, avatar, count, sessionStartedAt, c
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: spacing.sm }}>
-          <button
-            type="button"
-            className="ui-press"
-            onClick={() => void toggleCamera()}
-            disabled={!hasCamera}
-            aria-label={camOn ? "Turn camera off" : "Turn camera on"}
-            aria-pressed={camOn}
-            title={blocked && !camOn ? "Camera blocked" : undefined}
-            style={{ ...pill, color: camOn ? colors.text.primary : colors.text.tertiary }}
-          >
-            {camOn ? <Video size={18} /> : <VideoOff size={18} />}
-          </button>
-          {canFlip && camOn && (
+          <div role="group" aria-label="Camera" style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <button
+              type="button"
+              className="ui-press"
+              onClick={() => void toggleCamera()}
+              disabled={!hasCamera}
+              aria-label={camOn ? "Turn camera off" : "Turn camera on"}
+              aria-pressed={camOn}
+              title={blocked && !camOn ? "Camera blocked" : undefined}
+              style={{ ...pill, color: camOn ? colors.text.primary : colors.text.tertiary }}
+            >
+              {camOn ? <Video size={18} /> : <VideoOff size={18} />}
+            </button>
+            <button
+              type="button"
+              className="ui-press"
+              onClick={() => setMenu((open) => (open === "cam" ? null : "cam"))}
+              aria-label="Choose camera"
+              aria-haspopup="menu"
+              aria-expanded={menu === "cam"}
+              style={arrow}
+            >
+              <ChevronUp size={14} aria-hidden="true" />
+            </button>
+            {menu === "cam" && (
+              <DeviceMenu
+                label="Camera"
+                devices={camDevices}
+                activeId={camDeviceId ?? camDevices[0]?.id ?? "default"}
+                onPick={pickCamera}
+                onClose={() => setMenu(null)}
+                style={dropup}
+              />
+            )}
+          </div>
+          {canFlip && camOn && !camDeviceId && (
             <button type="button" className="ui-press" onClick={() => void flipCamera()} aria-label="Switch camera" style={pill}>
               <SwitchCamera size={18} />
             </button>
           )}
-          {/* The mic is not a choice here: it opens for everyone at the break. */}
-          <span
-            role="img"
-            aria-label={phase.micAllowed ? "Mic open, it is the break" : "Mic opens at the break"}
-            title={phase.micAllowed ? "Break: mic open" : "Mic opens at the break"}
-            style={{ ...pill, cursor: "default", color: phase.micAllowed ? colors.text.primary : colors.text.tertiary, opacity: 0.8 }}
-          >
-            {phase.micAllowed ? <Mic size={18} /> : <MicOff size={18} />}
-          </span>
+          <div role="group" aria-label="Microphone" style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            {/* The mic is not a choice here: it opens for everyone at the break. Which one opens is. */}
+            <span
+              role="img"
+              aria-label={phase.micAllowed ? "Mic open, it is the break" : "Mic opens at the break"}
+              title={phase.micAllowed ? "Break: mic open" : "Mic opens at the break"}
+              style={{ ...pill, cursor: "default", color: phase.micAllowed ? colors.text.primary : colors.text.tertiary, opacity: 0.8 }}
+            >
+              {phase.micAllowed ? <Mic size={18} /> : <MicOff size={18} />}
+            </span>
+            <button
+              type="button"
+              className="ui-press"
+              onClick={() => setMenu((open) => (open === "mic" ? null : "mic"))}
+              aria-label="Choose microphone"
+              aria-haspopup="menu"
+              aria-expanded={menu === "mic"}
+              style={arrow}
+            >
+              <ChevronUp size={14} aria-hidden="true" />
+            </button>
+            {menu === "mic" && (
+              <DeviceMenu
+                label="Microphone"
+                devices={micDevices}
+                activeId={micDeviceId ?? micDevices[0]?.id ?? "default"}
+                reveal={revealMics}
+                onPick={pickMic}
+                onClose={() => setMenu(null)}
+                style={dropup}
+              />
+            )}
+          </div>
         </div>
 
         <Button label={full ? "Full" : "Join"} size="lg" fullWidth disabled={full} onClick={join} />
