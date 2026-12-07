@@ -33,6 +33,7 @@ async function fillIn(user: ReturnType<typeof userEvent.setup>, username = "  Ro
   await user.type(screen.getByLabelText("Email address"), "r@example.com");
   await user.type(screen.getByLabelText("Password"), "Secret123");
   await user.type(screen.getByLabelText("Confirm password"), "Secret123");
+  await user.click(screen.getByRole("checkbox"));
 }
 
 beforeEach(() => {
@@ -49,9 +50,27 @@ describe("Register", () => {
     await fillIn(user);
     await user.keyboard("{Enter}");
     expect(signUp).toHaveBeenCalledTimes(1);
-    expect(signUp.mock.calls[0]![0].options.data).toEqual({ username: "rohans", displayname: "Rohan" });
+    expect(signUp.mock.calls[0]![0].options.data).toMatchObject({ username: "rohans", displayname: "Rohan" });
+    // The version and the moment of acceptance travel with the account.
+    expect(signUp.mock.calls[0]![0].options.data.terms_version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(signUp.mock.calls[0]![0].options.data.terms_accepted_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(upsert).toHaveBeenCalledWith({ id: "u1", username: "rohans", displayname: "Rohan" }, { onConflict: "id" });
     expect(usernameCount).toHaveBeenCalledWith("rohans");
+  });
+
+  it("does not create an account until the age and terms box is ticked", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.type(screen.getByLabelText("Display name"), "Rohan");
+    await user.type(screen.getByLabelText("Username"), "rohans");
+    await user.type(screen.getByLabelText("Email address"), "r@example.com");
+    await user.type(screen.getByLabelText("Password"), "Secret123");
+    await user.type(screen.getByLabelText("Confirm password"), "Secret123");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Confirm your age and accept the terms to continue.",
+    );
+    expect(signUp).not.toHaveBeenCalled();
   });
 
   it("shows a failed profile write instead of only logging it", async () => {

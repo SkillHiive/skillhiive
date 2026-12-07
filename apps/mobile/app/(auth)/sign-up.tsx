@@ -329,6 +329,8 @@ const [confirmPassword, setConfirmPassword] = useState("");
 
 const [loading, setLoading]             = useState(false);
 const [submitted, setSubmitted]         = useState(false);
+const [agreed, setAgreed]               = useState(false);
+const [agreedError, setAgreedError]     = useState("");
 
 const [displayNameError, setDisplayNameError] = useState("");
 const [usernameError, setUsernameError]       = useState("");
@@ -336,12 +338,16 @@ const [emailError, setEmailError]             = useState("");
 const [passwordError, setPasswordError]       = useState("");
 const [confirmError, setConfirmError]         = useState("");
 
+// Keep in step with LEGAL_VERSION in apps/web/src/lib/legal.ts.
+const TERMS_VERSION = "2026-12-07";
+
 function clearErrors() {
 setDisplayNameError("");
 setUsernameError("");
 setEmailError("");
 setPasswordError("");
 setConfirmError("");
+setAgreedError("");
 }
 
 function validate(): boolean {
@@ -377,6 +383,11 @@ if (password !== confirmPassword) {
   valid = false;
 }
 
+if (!agreed) {
+  setAgreedError("Confirm you are 18 or older and accept the terms.");
+  valid = false;
+}
+
 return valid;
 
 
@@ -398,6 +409,8 @@ try {
         data: {
           username: username.trim().toLowerCase(),
           displayname: displayName.trim(),
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: new Date().toISOString(),
         },
       },
     });
@@ -450,6 +463,7 @@ confirmPassword,
 username,
 displayName,
 loading,
+agreed,
 ]);
 
 if (submitted) {
@@ -611,6 +625,26 @@ showsVerticalScrollIndicator={false}
 
           {/* CTA */}
           <FadeUp delay={520} style={styles.ctaSection}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreed }}
+              accessibilityLabel="I am 18 or older"
+              onPress={() => {
+                setAgreed((v) => !v);
+                if (agreedError) setAgreedError("");
+              }}
+              style={styles.agreeRow}
+            >
+              <View style={[styles.agreeBox, agreed && styles.agreeBoxOn]}>
+                {agreed ? <Text style={styles.agreeTick}>✓</Text> : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.agreeText}>
+                  I am 18 or older. Continuing accepts the Terms of Service and Privacy Policy.
+                </Text>
+                {!!agreedError && <Text style={styles.agreeError}>{agreedError}</Text>}
+              </View>
+            </Pressable>
             <AuthButton
               label="Create Account"
               loading={loading}
@@ -865,6 +899,50 @@ marginTop: 2,
 ctaSection: {
 paddingTop: 24,
 paddingHorizontal: 24,
+gap: 16,
+},
+
+agreeRow: {
+flexDirection: "row",
+alignItems: "flex-start",
+gap: 10,
+},
+
+agreeBox: {
+width: 18,
+height: 18,
+borderWidth: 1,
+borderRadius: 2,
+borderColor: BORDER,
+alignItems: "center",
+justifyContent: "center",
+marginTop: 1,
+},
+
+agreeBoxOn: {
+borderColor: ACCENT,
+},
+
+agreeTick: {
+color: ACCENT,
+fontSize: 10,
+lineHeight: 13,
+},
+
+agreeText: {
+fontFamily: "SpaceMono",
+fontSize: 8.5,
+letterSpacing: 0.3,
+color: TEXT_TERTIARY,
+lineHeight: 14,
+},
+
+agreeError: {
+fontFamily: "SpaceMono",
+fontSize: 8,
+letterSpacing: 0.3,
+color: "#ef4444",
+marginTop: 4,
 },
 
 authButton: {

@@ -257,6 +257,21 @@ export const routeMeta: Record<string, PageMeta> = {
     description: "What SkillHiive stores, what it never collects, and how to take your data with you.",
     path: "/privacy",
   },
+  "/cookies": {
+    title: "Cookies and local storage — SkillHiive",
+    description: "Every item SkillHiive keeps in your browser, why it is there, and how long it lasts.",
+    path: "/cookies",
+  },
+  "/subprocessors": {
+    title: "Subprocessors — SkillHiive",
+    description: "The short list of services that can process personal data for SkillHiive.",
+    path: "/subprocessors",
+  },
+  "/dpa": {
+    title: "Data processing addendum — SkillHiive",
+    description: "The terms SkillHiive offers when an organisation processes other people's data through the product.",
+    path: "/dpa",
+  },
 };
 
 const NOT_FOUND: PageMeta = {

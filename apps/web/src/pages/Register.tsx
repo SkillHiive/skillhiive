@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { authErrorMessage } from "@/lib/authMessages";
 import { safeNext, withNext } from "@/lib/returnTo";
 import { normalizeUsername, profileErrorMessage } from "@/hooks/useProfile";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { useTokens } from "@/theme";
 import { Text } from "@skillhiive/ui";
 import still from "@/assets/register-still.webp";
@@ -423,6 +424,9 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  // Empty on purpose: acceptance has to be the person's own act, not a default.
+  const [agreed, setAgreed] = useState(false);
+  const [agreedErr, setAgreedErr] = useState<string | null>(null);
 
   const set = useCallback((field: FieldId, val: string) => {
     setValues((v) => ({ ...v, [field]: val }));
@@ -444,6 +448,10 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
     event.preventDefault();
     setTouched(Object.fromEntries(ALL_FIELDS.map((f) => [f, true])) as TouchedMap);
     if (ALL_FIELDS.some((id) => validateField(id, values))) return;
+    if (!agreed) {
+      setAgreedErr("Confirm your age and accept the terms to continue.");
+      return;
+    }
 
     setLoading(true);
     setSubmitErr(null);
@@ -470,7 +478,14 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
           email: values.email.trim(),
           password: values.password,
           options: {
-            data: { username, displayname },
+            data: {
+              username,
+              displayname,
+              // Evidence of acceptance, kept with the account by the auth service, so it
+              // needs no schema change. The Privacy page's version is the one recorded.
+              terms_version: LEGAL_VERSION,
+              terms_accepted_at: new Date().toISOString(),
+            },
             // The confirmation link returns to where the visitor was going. Supabase falls back to the
             // site address when this one isn't on its allow list.
             ...(next ? { emailRedirectTo: window.location.origin + next } : {}),
@@ -502,7 +517,7 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
     } finally {
       setLoading(false);
     }
-  }, [values, onSubmit, next]);
+  }, [values, onSubmit, next, agreed]);
 
   return (
     <div
@@ -716,6 +731,44 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
                   </div>
                 )}
 
+                <div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: spacing.sm }}>
+                    <input
+                      id="agree"
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => {
+                        setAgreed(e.target.checked);
+                        if (e.target.checked) setAgreedErr(null);
+                      }}
+                      aria-invalid={agreedErr ? true : undefined}
+                      aria-describedby={agreedErr ? "agree-error" : undefined}
+                      style={{ marginTop: 3, accentColor: colors.surface.skillhive, flexShrink: 0 }}
+                    />
+                    <label
+                      htmlFor="agree"
+                      style={{ fontSize: 12, lineHeight: 1.6, color: colors.text.secondary }}
+                    >
+                      I am at least 18 years old.
+                    </label>
+                  </div>
+                  <p style={{ fontSize: 11, lineHeight: 1.7, color: colors.text.tertiary, marginTop: 4 }}>
+                    Creating an account accepts the{" "}
+                    <Link to="/terms" style={{ textDecoration: "underline" }}>Terms of service</Link> and the{" "}
+                    <Link to="/privacy" style={{ textDecoration: "underline" }}>Privacy policy</Link>, and confirms
+                    you have read the consent notice in it.
+                  </p>
+                  {agreedErr && (
+                    <p
+                      id="agree-error"
+                      role="alert"
+                      style={{ fontSize: 10, color: colors.tint.danger, marginTop: 2, fontFamily: monoFont }}
+                    >
+                      {agreedErr}
+                    </p>
+                  )}
+                </div>
+
                 <SubmitButton loading={loading} colors={colors} radii={radii} />
               </form>
 
@@ -748,20 +801,6 @@ export default function SignUpScreen({ onSubmit }: SignUpScreenProps) {
                 </Link>
               </div>
 
-              <Text
-                variant="caption"
-                style={{
-                  display: "block",
-                  marginTop: spacing.xl,
-                  color: colors.text.secondary,
-                  opacity: 0.7,
-                  textAlign: "center",
-                }}
-              >
-                By creating an account you agree to our{" "}
-                <Link to="/terms" style={{ textDecoration: "underline" }}>Terms</Link> and{" "}
-                <Link to="/privacy" style={{ textDecoration: "underline" }}>Privacy Policy</Link>.
-              </Text>
             </>
           )}
         </div>

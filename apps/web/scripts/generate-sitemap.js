@@ -17,6 +17,9 @@ const staticRoutes = [
   { path: "/register", changefreq: "monthly", priority: 0.7 },
   { path: "/terms", changefreq: "yearly", priority: 0.2 },
   { path: "/privacy", changefreq: "yearly", priority: 0.2 },
+  { path: "/cookies", changefreq: "yearly", priority: 0.2 },
+  { path: "/subprocessors", changefreq: "yearly", priority: 0.2 },
+  { path: "/dpa", changefreq: "yearly", priority: 0.2 },
 ];
 
 const lastmod = new Date().toISOString().split("T")[0];

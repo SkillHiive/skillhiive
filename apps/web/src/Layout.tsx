@@ -35,6 +35,9 @@ const SettingsTrackers = lazy(() => import("./pages/SettingsTrackers"));
 const CueLink = lazy(() => import("./pages/CueLink"));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+const Cookies = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Cookies })));
+const Subprocessors = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Subprocessors })));
+const Dpa = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Dpa })));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PostSheet = lazy(() => import("./components/post/PostSheet").then((m) => ({ default: m.PostSheet })));
 
@@ -229,6 +232,9 @@ function AppRoutes({ background }: { background: Location | null }) {
         <Route path="/link" element={<><SEO /><CueLink /></>} />
         <Route path="/terms" element={<><SEO /><Terms /></>} />
         <Route path="/privacy" element={<><SEO /><Privacy /></>} />
+        <Route path="/cookies" element={<><SEO /><Cookies /></>} />
+        <Route path="/subprocessors" element={<><SEO /><Subprocessors /></>} />
+        <Route path="/dpa" element={<><SEO /><Dpa /></>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       </div>

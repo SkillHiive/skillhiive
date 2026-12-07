@@ -93,6 +93,7 @@ export function LandingFooter() {
         <nav aria-label="Footer">
           <Link to="/privacy">privacy</Link>
           <Link to="/terms">terms</Link>
+          <Link to="/cookies">cookies</Link>
           <a href={STATUS_URL}>status</a>
           <a href={PLATFORM_REPO_URL}>github</a>
         </nav>
